@@ -39,6 +39,7 @@ def bootstrap(tmp_path):
             "pyproject.toml",
             "uv.lock",
             "artemis/__init__.py",
+            "artemis/config/sqlite_store.py",
             "apps/showcase_next/package-lock.json",
             "packages/artemis-client/pyproject.toml",
             "config/artemis.jsonc",

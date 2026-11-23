@@ -42,10 +42,11 @@ def test_version_conflict_and_clear_disables_email(tmp_path):
  with pytest.raises(EmailSettingsConflict):service.update(payload(expected_version=0))
  cleared=service.clear_password();assert cleared.password_configured is False and cleared.enabled is False and cleared.version==2
 
-def test_non_windows_store_is_explicitly_unsupported(monkeypatch):
+def test_non_windows_store_uses_aes_gcm(monkeypatch):
  import admin_console.services.secret_store as module
  monkeypatch.setattr(module.sys,"platform","linux")
- with pytest.raises(SecretStoreUnsupported):create_secret_store()
+ assert isinstance(create_secret_store(), module.AESGCMSecretStore)
+
 
 def verified_context():
  context=ssl.create_default_context();assert context.verify_mode==ssl.CERT_REQUIRED and context.check_hostname;return context
@@ -165,3 +166,55 @@ def test_blank_textboxes_preserve_saved_email_settings(tmp_path, blank):
         assert getattr(updated, field) == getattr(original, field)
     assert updated.enabled is False
     assert service.connection_parameters()[1] == "honey-secret"
+
+
+def test_aes_gcm_persists_key_randomizes_nonce_and_rejects_tampering(tmp_path):
+ from admin_console.services.secret_store import AESGCMSecretStore, SecretStoreError
+ store = AESGCMSecretStore(tmp_path / "secrets")
+ first = store.protect("smtp-private")
+ second = store.protect("smtp-private")
+ assert first != second and b"smtp-private" not in first
+ assert len(store.key_path.read_bytes()) == 32
+ reopened = AESGCMSecretStore(store.directory)
+ assert reopened.unprotect(first) == "smtp-private"
+ with pytest.raises(SecretStoreError):
+  reopened.unprotect(first[:-1] + bytes([first[-1] ^ 1]))
+ other = AESGCMSecretStore(tmp_path / "other")
+ other.protect("another")
+ with pytest.raises(SecretStoreError):
+  other.unprotect(first)
+ store.key_path.unlink()
+ with pytest.raises(SecretStoreError):
+  store.unprotect(first)
+ assert not store.key_path.exists()
+
+
+def test_unreadable_password_preserves_metadata_and_can_be_replaced(tmp_path):
+ from admin_console.services.secret_store import AESGCMSecretStore
+ secret = AESGCMSecretStore(tmp_path / "secrets")
+ service = EmailSettingsService(secret, tmp_path / "email.json")
+ service.update(payload())
+ secret.key_path.unlink()
+ result = service.get()
+ assert result.smtp_host == "smtp.example.com" and not result.password_configured
+ assert result.version == 1
+ with pytest.raises(Exception, match="encryption key"):
+  service.connection_parameters()
+ result = service.update(payload(password="replacement",expected_version=1))
+ assert result.password_configured
+ assert service.connection_parameters()[1] == "replacement"
+
+
+def test_unreadable_legacy_file_does_not_block_metadata_import(tmp_path):
+ from admin_console.services.secret_store import AESGCMSecretStore
+ directory = tmp_path / "secrets"
+ directory.mkdir()
+ (directory / "smtp-password.dpapi").write_bytes(b"unreadable old credential")
+ path = tmp_path / "email.json"
+ path.write_text(json.dumps(payload().model_dump(exclude={"password","expected_version"})))
+ service = EmailSettingsService(AESGCMSecretStore(directory),path)
+ assert service.get().smtp_host == "smtp.example.com"
+ assert not service.get().password_configured
+ service.update(payload(password="new-password"))
+ assert service.connection_parameters()[1] == "new-password"
+ assert (directory / "smtp-password.dpapi").exists()

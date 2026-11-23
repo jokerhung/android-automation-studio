@@ -34,20 +34,20 @@ installation or second-device LAN acceptance. Repository publication/access
 changes are performed separately by the release owner.
 
 These public commands require this revision's installer **and helpers** to be
-published together on the `nextjs` branch. Local implementation alone does not
+published together on the `main` branch. Local implementation alone does not
 publish them.
 
 Linux/macOS, from Bash:
 
 ```bash
 set -o pipefail
-curl -fsSL https://raw.githubusercontent.com/jokerhung/android-automation-studio/nextjs/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/jokerhung/android-automation-studio/main/install.sh | bash
 ```
 
 Windows, from Windows PowerShell 5.1 or PowerShell 7:
 
 ```powershell
-irm https://raw.githubusercontent.com/jokerhung/android-automation-studio/nextjs/install.ps1 | iex
+irm https://raw.githubusercontent.com/jokerhung/android-automation-studio/main/install.ps1 | iex
 ```
 
 For local development, run `bash install.sh --help` or `./install.ps1 -Help`.
@@ -124,13 +124,13 @@ For example, Bash with a custom port and local access only:
 
 ```bash
 set -o pipefail
-curl -fsSL https://raw.githubusercontent.com/jokerhung/android-automation-studio/nextjs/install.sh | bash -s -- --port 8123 --local-only --non-interactive
+curl -fsSL https://raw.githubusercontent.com/jokerhung/android-automation-studio/main/install.sh | bash -s -- --port 8123 --local-only --non-interactive
 ```
 
 PowerShell:
 
 ```powershell
-& ([scriptblock]::Create((Invoke-RestMethod -Uri 'https://raw.githubusercontent.com/jokerhung/android-automation-studio/nextjs/install.ps1'))) -Port 8123 -LocalOnly -NonInteractive
+& ([scriptblock]::Create((Invoke-RestMethod -Uri 'https://raw.githubusercontent.com/jokerhung/android-automation-studio/main/install.ps1'))) -Port 8123 -LocalOnly -NonInteractive
 ```
 
 Default directories are `$HOME/.local/share/artemis` on Linux/macOS and

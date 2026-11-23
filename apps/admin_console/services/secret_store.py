@@ -6,6 +6,12 @@ from ctypes import wintypes
 import os
 from pathlib import Path
 import sys
+import csv
+import subprocess
+import tempfile
+
+from cryptography.exceptions import InvalidTag
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 
 class SecretStoreError(RuntimeError):
@@ -141,7 +147,112 @@ class WindowsDPAPISecretStore(SecretStore):
         return True
 
 
+class AESGCMSecretStore(SecretStore):
+    """Versioned AES-256-GCM ciphertext with a separate per-user key file."""
+
+    PREFIX = b"ARTEMIS-AESGCM-v1\x00"
+    AAD = b"Artemis.AdminConsole.SMTP.v1"
+
+    def __init__(self, directory: Path | None = None):
+        if directory is None:
+            if sys.platform == "win32":
+                base = Path(os.environ.get("APPDATA") or Path.home() / "AppData" / "Roaming")
+            elif sys.platform == "darwin":
+                base = Path.home() / "Library" / "Application Support"
+            else:
+                base = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+            directory = base / "Artemis" / "secrets"
+        self.directory = Path(directory)
+        self.key_path = self.directory / "smtp-aes-gcm.key"
+
+    def _secure_directory(self):
+        self.directory.mkdir(parents=True, exist_ok=True, mode=0o700)
+        if sys.platform == "win32":
+            flags = {"creationflags": subprocess.CREATE_NO_WINDOW}
+            identity = subprocess.run(
+                ["whoami", "/user", "/fo", "csv", "/nh"],
+                check=True, capture_output=True, text=True, **flags,
+            )
+            sid = next(csv.reader(identity.stdout.strip().splitlines()))[-1]
+            if not sid.startswith("S-1-"):
+                raise SecretStoreError("Unable to determine secret-key file owner.")
+            subprocess.run(
+                ["icacls", str(self.directory), "/inheritance:r", "/grant:r", f"*{sid}:(OI)(CI)F"],
+                check=True, capture_output=True, **flags,
+            )
+        else:
+            self.directory.chmod(0o700)
+
+    def _key(self, *, create=False):
+        try:
+            if create and not self.key_path.exists():
+                self._secure_directory()
+                # Publish a complete key atomically; concurrent writers must use the winner.
+                fd, temporary = tempfile.mkstemp(dir=self.directory, prefix=".smtp-key-")
+                try:
+                    with os.fdopen(fd, "wb") as stream:
+                        stream.write(AESGCM.generate_key(bit_length=256))
+                        stream.flush()
+                        os.fsync(stream.fileno())
+                    try:
+                        os.link(temporary, self.key_path)
+                    except FileExistsError:
+                        pass
+                finally:
+                    Path(temporary).unlink(missing_ok=True)
+            key = self.key_path.read_bytes()
+            if len(key) != 32:
+                raise SecretStoreError("The SMTP encryption key is invalid; restore its backup.")
+            return key
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise SecretStoreError("Unable to access the SMTP encryption key. Restore the key or re-enter the SMTP password.") from exc
+
+    def protect(self, value: str) -> bytes:
+        if not value:
+            raise SecretStoreError("Refusing to store an empty secret.")
+        nonce = os.urandom(12)
+        return self.PREFIX + nonce + AESGCM(self._key(create=True)).encrypt(nonce, value.encode("utf-8"), self.AAD)
+
+    def unprotect(self, value: bytes) -> str:
+        if not value.startswith(self.PREFIX):
+            # Read old DPAPI ciphertext only for migration; new writes always use AES-GCM.
+            if sys.platform == "win32":
+                return WindowsDPAPISecretStore().unprotect(value)
+            raise SecretStoreError("The old SMTP password must be re-entered on this computer.")
+        body = value[len(self.PREFIX):]
+        try:
+            return AESGCM(self._key()).decrypt(body[:12], body[12:], self.AAD).decode("utf-8")
+        except (InvalidTag, ValueError, UnicodeDecodeError) as exc:
+            raise SecretStoreError("Unable to decrypt the SMTP password. Restore the key or re-enter the password.") from exc
+
+    def _path(self, key):
+        if key != "smtp-password":
+            raise SecretStoreError("Invalid secret key.")
+        return self.directory / "smtp-password.aesgcm"
+
+    def get(self, key):
+        path = self._path(key)
+        if path.exists():
+            return self.unprotect(path.read_bytes())
+        legacy = self.directory / "smtp-password.dpapi"
+        return self.unprotect(legacy.read_bytes()) if legacy.exists() else None
+
+    def set(self, key, value):
+        encrypted = self.protect(value)
+        fd, temporary = tempfile.mkstemp(dir=self.directory)
+        try:
+            with os.fdopen(fd, "wb") as stream:
+                stream.write(encrypted)
+            os.replace(temporary, self._path(key))
+        finally:
+            Path(temporary).unlink(missing_ok=True)
+
+    def delete(self, key):
+        path = self._path(key)
+        existed = path.exists()
+        path.unlink(missing_ok=True)
+        return existed
+
+
 def create_secret_store() -> SecretStore:
-    if sys.platform == "win32":
-        return WindowsDPAPISecretStore()
-    raise SecretStoreUnsupported("SMTP password storage is unsupported on this operating system.")
+    return AESGCMSecretStore()

@@ -24,6 +24,7 @@ authors = [
 requires-python = ">=3.12"
 
 dependencies = [
+    "cryptography>=46.0.0",
     # Remote Python SDK (kept as a zero-dependency workspace package)
     "artemis-client>=0.1.0",
     # Orchestration & Framework

@@ -154,7 +154,7 @@ npm run build --prefix apps/showcase_next
 uv run python -m artemis ui --port 8009 --open
 ```
 
-Quá trình thiết lập trên macOS có thể dùng Homebrew nếu có. Các tính năng khởi động khi đăng nhập Windows, khay hệ thống Windows và lưu thông tin xác thực email bằng Windows DPAPI không áp dụng cho macOS.
+Quá trình thiết lập trên macOS có thể dùng Homebrew nếu có. Các tính năng khởi động khi đăng nhập Windows và khay hệ thống Windows không áp dụng cho macOS.
 
 #### Linux
 
@@ -192,6 +192,8 @@ Các script khởi động mặc định dùng **[http://localhost:8009/](http:/
 4. Quay lại **Home**, nhập tác vụ và chọn **Flash** hoặc **Pro**.
 
 Không ghi đè `.env` hiện có khi nâng cấp. Không commit thông tin xác thực hoặc đưa mật khẩu thật vào ảnh chụp màn hình hay issue công khai.
+
+Mật khẩu SMTP được mã hóa bằng AES-256-GCM trong SQLite, với khóa riêng tại `%APPDATA%\Artemis\secrets\smtp-aes-gcm.key` (Windows), `~/Library/Application Support/Artemis/secrets/smtp-aes-gcm.key` (macOS), hoặc `${XDG_CONFIG_HOME:-~/.config}/Artemis/secrets/smtp-aes-gcm.key` (Linux). Hãy sao lưu an toàn cả database và khóa. Mật khẩu được lưu mới không phụ thuộc mật khẩu đăng nhập Windows. Nếu mật khẩu DPAPI cũ không đọc được, form Email vẫn hiển thị cấu hình để bạn nhập và lưu mật khẩu thay thế.
 
 Frontend production là **bản xuất tĩnh** trong `apps/showcase_next/out`, được FastAPI phục vụ cùng nguồn với API. Không cần máy chủ Next.js/Node riêng. Sau khi thay đổi frontend, build lại rồi tải lại trình duyệt và bỏ qua bộ nhớ đệm.
 

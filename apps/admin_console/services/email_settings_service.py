@@ -9,10 +9,10 @@ from artemis.config.sqlite_store import SettingsStore, get_settings_store
 
 try:
     from admin_console.schemas.email_schema import EmailSettingsResponse, EmailSettingsUpdate
-    from admin_console.services.secret_store import SecretStore, create_secret_store
+    from admin_console.services.secret_store import SecretStore, SecretStoreError, create_secret_store
 except ImportError:
     from apps.admin_console.schemas.email_schema import EmailSettingsResponse, EmailSettingsUpdate
-    from apps.admin_console.services.secret_store import SecretStore, create_secret_store
+    from apps.admin_console.services.secret_store import SecretStore, SecretStoreError, create_secret_store
 
 
 class EmailSettingsError(RuntimeError):
@@ -64,9 +64,13 @@ class EmailSettingsService:
         def migrate():
             metadata = self._read_metadata()
             secret_store = self._secret_store
-            if secret_store is None and sys.platform == "win32":
+            if secret_store is None:
                 secret_store = self._secret_store = create_secret_store()
-            password = secret_store.get(self.SECRET_KEY) if secret_store else None
+            try:
+                password = secret_store.get(self.SECRET_KEY) if secret_store else None
+            except SecretStoreError:
+                # Keep the legacy files intact; metadata must remain editable for recovery.
+                password = None
             # Validate before committing the imported document.
             metadata = EmailSettingsResponse(
                 **metadata, password_configured=bool(password)
@@ -80,8 +84,13 @@ class EmailSettingsService:
         self._read()
 
     def _response(self, document):
+        try:
+            configured = bool(self._password(document))
+        except SecretStoreError:
+            # An unreadable secret must not hide all settings or block replacement.
+            configured = False
         return EmailSettingsResponse(
-            **document["settings"], password_configured=bool(self._password(document))
+            **document["settings"], password_configured=configured
         )
 
     def get(self) -> EmailSettingsResponse:
@@ -114,6 +123,9 @@ class EmailSettingsService:
             document["settings"] = metadata
             if password:
                 document["password"] = self._protect(password)
+            elif document.get("password"):
+                # Re-save readable legacy credentials with the current encryption scheme.
+                document["password"] = self._protect(self._password(document))
             return document
 
         document, _ = self.store.update("email", change)

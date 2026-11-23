@@ -152,7 +152,7 @@ def test_fresh_install_creates_sqlite_defaults_without_dotenv(
     import apps.admin_console.services.email_settings_service as email
 
     env, _, store = settings_install
-    # Fresh Ubuntu/macOS installs must not require Windows DPAPI.
+    # Every platform now initializes the portable AES-GCM secret store.
     monkeypatch.setattr(email.sys, "platform", platform_name)
     secret_store = MagicMock()
     secret_store.get.return_value = None
@@ -178,7 +178,7 @@ def test_fresh_install_creates_sqlite_defaults_without_dotenv(
         "enabled": False,
         "version": 0,
     }
-    assert factory.call_count == (1 if platform_name == "win32" else 0)
+    assert factory.call_count == 1
 
 
 def test_install_preserves_sqlite_and_imports_legacy_once(settings_install):

@@ -18,7 +18,7 @@ def email_settings_probe() -> ProbeResult:
     summary = "Disabled (optional)"
     description = "Email notifications are disabled in SQLite settings."
     try:
-        secret_store = create_secret_store() if sys.platform == "win32" else None
+        secret_store = create_secret_store()
         value = EmailSettingsService(secret_store).get()
         ready = bool(
             value.smtp_host

@@ -86,7 +86,7 @@ def check(resource: Resource, timeout: float = 15) -> tuple[bool, str]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", default="jokerhung/android-automation-studio")
-    parser.add_argument("--ref", default="nextjs", help="Published branch")
+    parser.add_argument("--ref", default="main", help="Published branch")
     parser.add_argument("--timeout", type=float, default=15, help="Per-request timeout in seconds")
     args = parser.parse_args(argv)
     if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", args.repo):

@@ -62,7 +62,7 @@ main() {
     trap 'echo "[HUY] Installation cancelled; retry the same command." >&2; exit 130' INT TERM
     trap 'exit "$code"' ERR
     echo "[OK] 1/6 Environment: $os/$arch"
-    echo "Source: jokerhung/android-automation-studio @ nextjs"
+    echo "Source: jokerhung/android-automation-studio @ main"
     echo "Directory: $install_dir"
     stage="$(mktemp -d "$(dirname "$install_dir")/.artemis-stage.XXXXXXXX")"
     if [ -f "$install_dir/.artemis-install.json" ] && [ -f "$install_dir/scripts/install_runtime.py" ]; then
@@ -74,7 +74,7 @@ main() {
         code=4
         echo '[DANG] 2/6 Downloading source snapshot'
         curl -fSL --connect-timeout 15 --max-time 600 --retry 2 --retry-delay 2 \
-            https://codeload.github.com/jokerhung/android-automation-studio/tar.gz/refs/heads/nextjs -o "$stage/source.tar.gz"
+            https://codeload.github.com/jokerhung/android-automation-studio/tar.gz/refs/heads/main -o "$stage/source.tar.gz"
         mkdir "$stage/source"
         # Validate every name and type before tar is permitted to write files.
         tar -tzf "$stage/source.tar.gz" > "$stage/members"
@@ -99,7 +99,7 @@ main() {
             [ -e "$stage/source/$arg" ] || { echo "[LOI] Incomplete archive: $arg" >&2; exit 4; }
         done
         grep -q '^BOOTSTRAP_VERSION = 1$' "$stage/source/scripts/install_runtime.py" || { echo '[LOI] Incompatible snapshot bootstrap contract' >&2; exit 4; }
-        printf '{"schema":1,"source":"jokerhung/android-automation-studio","ref":"nextjs","bootstrap_version":1,"archive_sha256":"%s","archive_url":"https://codeload.github.com/jokerhung/android-automation-studio/tar.gz/refs/heads/nextjs","stage":"source_ready"}\n' "$archive_sha" > "$stage/source/.artemis-install.json"
+        printf '{"schema":1,"source":"jokerhung/android-automation-studio","ref":"main","bootstrap_version":1,"archive_sha256":"%s","archive_url":"https://codeload.github.com/jokerhung/android-automation-studio/tar.gz/refs/heads/main","stage":"source_ready"}\n' "$archive_sha" > "$stage/source/.artemis-install.json"
         [ ! -d "$install_dir" ] || rmdir "$install_dir"
         mv "$stage/source" "$install_dir"
     fi

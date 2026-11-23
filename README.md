@@ -154,7 +154,7 @@ npm run build --prefix apps/showcase_next
 uv run python -m artemis ui --port 8009 --open
 ```
 
-macOS setup can use Homebrew if available. Windows sign-in startup/tray and Windows DPAPI email credential storage do not apply to macOS.
+macOS setup can use Homebrew if available. Windows sign-in startup/tray integration does not apply to macOS.
 
 #### Linux
 
@@ -192,6 +192,8 @@ The startup scripts default to **[http://localhost:8009/](http://localhost:8009/
 4. Return to **Home**, enter a task, and select **Flash** or **Pro**.
 
 Do not overwrite an existing `.env` when upgrading. Never commit credentials or include real passwords in screenshots or public issues.
+
+SMTP passwords use AES-256-GCM in SQLite with a separate key at `%APPDATA%\Artemis\secrets\smtp-aes-gcm.key` (Windows), `~/Library/Application Support/Artemis/secrets/smtp-aes-gcm.key` (macOS), or `${XDG_CONFIG_HOME:-~/.config}/Artemis/secrets/smtp-aes-gcm.key` (Linux). Back up both the database and key securely. New saves do not depend on the Windows login password. If an old DPAPI password cannot be read, the Email form still shows its settings so you can enter and save a replacement password.
 
 The production frontend is a **static export** in `apps/showcase_next/out`, served by FastAPI on the same origin as the API. It does not require a separate Next.js/Node server. Rebuild after frontend changes, then hard-refresh the browser.
 

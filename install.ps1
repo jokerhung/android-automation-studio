@@ -46,7 +46,7 @@ try {
     # FileShare.None provides an OS lock released automatically on interruption.
     $lockHandle = [IO.File]::Open("$InstallDir.install-lock", 'OpenOrCreate', 'ReadWrite', 'None')
     Write-Host '[OK] 1/6 Environment: Windows/x64'
-    Write-Host 'Source: jokerhung/android-automation-studio @ nextjs'
+    Write-Host 'Source: jokerhung/android-automation-studio @ main'
     Write-Host "Directory: $InstallDir"
     $stage = Join-Path $parent ('.artemis-stage-' + [guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $stage | Out-Null
@@ -70,7 +70,7 @@ try {
                 }
             }
         }
-        Get-BootstrapFile 'https://codeload.github.com/jokerhung/android-automation-studio/zip/refs/heads/nextjs' "$stage/source.zip"
+        Get-BootstrapFile 'https://codeload.github.com/jokerhung/android-automation-studio/zip/refs/heads/main' "$stage/source.zip"
         Add-Type -AssemblyName System.IO.Compression.FileSystem
         $zip = [IO.Compression.ZipFile]::OpenRead("$stage/source.zip")
         try {
@@ -96,7 +96,7 @@ try {
             if (-not (Test-Path -LiteralPath (Join-Path $sourceRoot $required))) { throw "Incomplete archive: $required" }
         }
         if (-not (Select-String -LiteralPath "$sourceRoot/scripts/install_runtime.py" -Pattern '^BOOTSTRAP_VERSION = 1$' -Quiet)) { throw 'Incompatible snapshot bootstrap contract.' }
-        @{schema=1; source='jokerhung/android-automation-studio'; ref='nextjs'; bootstrap_version=1; archive_sha256=$archiveSha; archive_url='https://codeload.github.com/jokerhung/android-automation-studio/zip/refs/heads/nextjs'; stage='source_ready'} | ConvertTo-Json | Set-Content -LiteralPath "$sourceRoot/.artemis-install.json" -Encoding ASCII
+        @{schema=1; source='jokerhung/android-automation-studio'; ref='main'; bootstrap_version=1; archive_sha256=$archiveSha; archive_url='https://codeload.github.com/jokerhung/android-automation-studio/zip/refs/heads/main'; stage='source_ready'} | ConvertTo-Json | Set-Content -LiteralPath "$sourceRoot/.artemis-install.json" -Encoding ASCII
         if (Test-Path -LiteralPath $InstallDir) { Remove-Item -LiteralPath $InstallDir }
         Move-Item -LiteralPath $sourceRoot -Destination $InstallDir
     }
