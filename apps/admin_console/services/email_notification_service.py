@@ -186,6 +186,19 @@ class EmailNotificationService:
             run["email_notification"] = {key: item.get(key) for key in keys} if item else None
         return runs
 
+    def status_for_session(self, session_id):
+        """Expose delivery state without message contents or SMTP credentials."""
+        run = schedule_repo.get_run_by_session(session_id)
+        if not run or not (run.get("task_snapshot") or {}).get("email_enabled"):
+            return None
+        item = self.repository.get_for_run(run["id"])
+        if not item:
+            return {"status": "pending"}
+        return {
+            key: item.get(key)
+            for key in ("status", "attempt_count", "accepted_at", "safe_error_message")
+        }
+
     def manual_retry(self, run_id):
         if not self.repository.manual_retry(run_id, self.now()):
             raise ValueError("Email is not in a retryable state")

@@ -28,6 +28,7 @@ try:
     from admin_console.services.history_retention_service import history_retention_service
     from admin_console.services.media_service import media_service
     from admin_console.services.model_service import model_service
+    from admin_console.services.email_notification_service import email_notification_service
 except ImportError:
     from apps.admin_console.core.state import state
     from apps.admin_console.database.repositories.session_repository import session_repo
@@ -35,6 +36,7 @@ except ImportError:
     from apps.admin_console.services.history_retention_service import history_retention_service
     from apps.admin_console.services.media_service import media_service
     from apps.admin_console.services.model_service import model_service
+    from apps.admin_console.services.email_notification_service import email_notification_service
 
 
 router = APIRouter(tags=["sessions"])
@@ -175,7 +177,9 @@ async def get_session_details(session_id: str):
     row = session_repo.get_session_by_id(session_id)
     if not row:
         raise HTTPException(status_code=404, detail=f"Session {session_id} not found")
-    return dict(row)
+    result = dict(row)
+    result["email_notification"] = email_notification_service.status_for_session(session_id)
+    return result
 
 
 @router.get("/api/sessions/{session_id}/usage")

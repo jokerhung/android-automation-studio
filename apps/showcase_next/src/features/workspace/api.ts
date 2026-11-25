@@ -11,7 +11,7 @@ export const workspaceApi={
  resume: (signal?:AbortSignal)=>apiRequest<unknown>('/api/resume',{method:'POST',...(signal?{signal}:{})}),
  deleteSession: (id:string,signal?:AbortSignal)=>apiRequest<unknown>(apiPath('/api/sessions',id,'delete'),{method:'POST',...(signal?{signal}:{})}),
  cleanup: (signal?:AbortSignal)=>apiRequest<unknown>('/api/cleanup',{method:'POST',...(signal?{signal}:{})}),
- details: async(id:string,signal?:AbortSignal):Promise<SessionDetails>=>{const option=signal?{signal}:{}; const base=apiPath('/api/sessions',id); const [steps,checks,notes,usage,video,startup]=await Promise.all([
-  apiRequest<unknown>(apiPath(base,'steps'),option),apiRequest<unknown>(apiPath(base,'checks'),option),apiRequest<unknown>(apiPath(base,'notes'),option),apiRequest<unknown>(apiPath(base,'usage'),option),apiRequest<SessionVideo>(apiPath(base,'video'),option),apiRequest<unknown>(apiPath(base,'startup_progress'),option)
- ]); return {session:{session_id:id},steps:asArray(steps) as readonly SessionStep[],checks:checks as readonly SessionCheck[]|Record<string,unknown>,notes,usage,video,startup:asArray(startup)};}
+ details: async(id:string,signal?:AbortSignal):Promise<SessionDetails>=>{const option=signal?{signal}:{}; const base=apiPath('/api/sessions',id); const [steps,checks,notes,usage,video,startup,session]=await Promise.all([
+  apiRequest<unknown>(apiPath(base,'steps'),option),apiRequest<unknown>(apiPath(base,'checks'),option),apiRequest<unknown>(apiPath(base,'notes'),option),apiRequest<unknown>(apiPath(base,'usage'),option),apiRequest<SessionVideo>(apiPath(base,'video'),option),apiRequest<unknown>(apiPath(base,'startup_progress'),option),apiRequest<Record<string,unknown>>(base,option)
+ ]); return {session,steps:asArray(steps) as readonly SessionStep[],checks:checks as readonly SessionCheck[]|Record<string,unknown>,notes,usage,video,startup:asArray(startup)};}
 };
