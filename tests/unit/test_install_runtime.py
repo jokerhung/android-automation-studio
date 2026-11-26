@@ -24,6 +24,7 @@ def isolated_install(tmp_path, monkeypatch):
     monkeypatch.setattr(installer, "LOG", tmp_path / "install.log")
     monkeypatch.setattr(installer, "FRONTEND", tmp_path / "frontend")
     monkeypatch.setattr(installer, "PYTHON", tmp_path / "python")
+    monkeypatch.setattr(installer, "DEVICE_HUB", tmp_path / "device_hub")
     return tmp_path
 
 
@@ -222,6 +223,7 @@ def test_cached_rerun_skips_sync_build_and_preserves_port(isolated_install, monk
     monkeypatch.setattr(installer, "fingerprint", lambda _: "deps")
     monkeypatch.setattr(installer, "frontend_fingerprint", lambda: "web")
     monkeypatch.setattr(installer, "dependencies_current", lambda *_: True)
+    monkeypatch.setattr(installer, "device_hub_current", lambda _: True)
     run = MagicMock()
     monkeypatch.setattr(installer, "run", run)
     call = MagicMock(return_value=0)
@@ -241,6 +243,32 @@ def test_cached_rerun_skips_sync_build_and_preserves_port(isolated_install, monk
     assert installer.read_state()["runtime_env"]["DATA_ENGINE_DB_PATH"] == str(
         isolated_install / "custom.db"
     )
+
+
+def test_live_view_install_failure_does_not_block_artemis(isolated_install, monkeypatch, capsys):
+    monkeypatch.setattr(installer, "prepare_node", lambda: "npm")
+
+    def failing_run(command, **_kwargs):
+        raise installer.InstallError(5, "npm failed (exit 1)")
+
+    monkeypatch.setattr(installer, "run", failing_run)
+    state = {"device_hub": "stale"}
+    installer.prepare_device_hub(state)
+    assert "device_hub" not in state
+    assert "Live View was not installed" in capsys.readouterr().out
+
+
+def test_live_view_install_runs_ci_then_verifies_scrcpy(isolated_install, monkeypatch):
+    commands = []
+    monkeypatch.setattr(installer, "prepare_node", lambda: "npm")
+    monkeypatch.setattr(installer.shutil, "which", lambda _: "node")
+    monkeypatch.setattr(installer, "run", lambda command, **kwargs: commands.append(command))
+    state = {}
+    installer.prepare_device_hub(state)
+    assert commands == [["npm", "ci", "--no-audit", "--no-fund"], ["node", "prepare.mjs"]]
+    assert state["device_hub"] == installer.device_hub_fingerprint()
+    # Without the verified files the step is not considered done.
+    assert not installer.device_hub_current(state)
 
 
 def test_native_failure_and_timeout_stop_pipeline(isolated_install):

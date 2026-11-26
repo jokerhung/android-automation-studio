@@ -32,6 +32,7 @@ ROOT = Path(__file__).resolve().parents[1]
 STATE = ROOT / ".artemis-install.json"
 FRONTEND = ROOT / "apps/showcase_next"
 OUT = FRONTEND / "out"
+DEVICE_HUB = ROOT / "apps/device_hub"
 LOG = ROOT / "logs/install.log"
 PYTHON = ROOT / (".venv/Scripts/python.exe" if os.name == "nt" else ".venv/bin/python")
 BOOTSTRAP_VERSION = 1
@@ -108,6 +109,45 @@ def frontend_fingerprint() -> str:
     for name in ("src", "public"):
         paths.extend((FRONTEND / name).rglob("*"))
     return fingerprint(paths)
+
+
+def device_hub_fingerprint() -> str:
+    return fingerprint(
+        [DEVICE_HUB / name for name in ("package.json", "package-lock.json", "prepare.mjs")]
+    )
+
+
+def device_hub_current(state: dict) -> bool:
+    package = DEVICE_HUB / "node_modules/expo-device-hub"
+    return (
+        state.get("device_hub") == device_hub_fingerprint()
+        and (package / "package.json").is_file()
+        and any((package / "vendor/serve-emu/vendor").glob("scrcpy-server-v*"))
+    )
+
+
+def prepare_device_hub(state: dict) -> None:
+    """Install the Live View runtime. A failure here never blocks ARTEMIS."""
+    state.pop("device_hub", None)
+    save_state(state)
+    try:
+        (ROOT / ".tools").mkdir(exist_ok=True)
+        npm = prepare_node()
+        run([npm, "ci", "--no-audit", "--no-fund"], cwd=DEVICE_HUB, timeout=900)
+        # Downloads scrcpy-server and verifies its published checksum.
+        node = shutil.which("node")
+        if not node:
+            raise InstallError(5, "Node.js is not on PATH")
+        run([node, "prepare.mjs"], cwd=DEVICE_HUB, timeout=300)
+    except (InstallError, OSError, subprocess.SubprocessError) as exc:
+        print(
+            f"[CAN] Live View was not installed ({exc}). Everything else works; "
+            "rerun the installer to retry.",
+            flush=True,
+        )
+        return
+    state["device_hub"] = device_hub_fingerprint()
+    save_state(state)
 
 
 def run(
@@ -325,7 +365,8 @@ def prepare(args, state: dict) -> int:
         frontend_assets()
     except InstallError:
         build_current = False
-    if not current or not build_current:
+    hub_current = device_hub_current(state)
+    if not current or not build_current or not hub_current:
         # Do not mutate the environment/assets of any running installed server.
         if PYTHON.exists():
             probe = subprocess.run(
@@ -375,6 +416,9 @@ def prepare(args, state: dict) -> int:
             frontend_assets()
             state["frontend"] = frontend_fingerprint()
             save_state(state)
+        if not hub_current:
+            print("[DANG] 5/6 Installing Live View (expo-device-hub)", flush=True)
+            prepare_device_hub(state)
     else:
         print("[GIU] 3/6 Dependencies and 5/6 frontend are current", flush=True)
     # Always apply the requested access mode.  The bind address is runtime

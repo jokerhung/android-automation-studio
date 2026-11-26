@@ -28,6 +28,7 @@ from artemis.core.diagnostics.probes.credentials_probe import (
     LLMCredentialsProbe,
     VisionOCRProbe,
 )
+from artemis.core.diagnostics.probes.device_hub_probe import DeviceHubProbe
 from artemis.core.diagnostics.probes.runtime_probe import (
     PythonRuntimeProbe,
     SystemConfigProbe,
@@ -81,6 +82,7 @@ class ReadinessEngine:
         self.register_probe(self._credentials_probe)
         self.register_probe(self._ocr_probe)
         self.register_probe(self._adb_probe)
+        self.register_probe(DeviceHubProbe())
 
     def register_probe(self, probe: BaseProbe) -> None:
         """Register a new diagnostic probe."""

@@ -78,6 +78,7 @@ try:
     from admin_console.database.repositories.step_repository import step_repo
     from admin_console.database.repositories.trace_repository import trace_repo
     from admin_console.routers import (
+        device_hub,
         email_settings,
         media,
         replay,
@@ -85,11 +86,13 @@ try:
         schedules,
         sessions,
         steps,
-        stream,
         system,
         tasks,
     )
     from admin_console.routers.replay import replay_manager
+    from admin_console.services.device_hub_service import device_hub as device_hub_supervisor
+    from admin_console.services.device_input_service import is_device_busy
+    from admin_console.services.device_text_service import device_text_service
     from admin_console.services.email_notification_service import email_notification_service
     from admin_console.services.history_retention_service import history_retention_service
     from admin_console.services.ipc_service import ipc_service
@@ -102,6 +105,7 @@ except ImportError:
     from apps.admin_console.core.state import state
     from apps.admin_console.database.repositories.session_repository import session_repo
     from apps.admin_console.routers import (
+        device_hub,
         email_settings,
         media,
         replay,
@@ -109,11 +113,13 @@ except ImportError:
         schedules,
         sessions,
         steps,
-        stream,
         system,
         tasks,
     )
     from apps.admin_console.routers.replay import replay_manager
+    from apps.admin_console.services.device_hub_service import device_hub as device_hub_supervisor
+    from apps.admin_console.services.device_input_service import is_device_busy
+    from apps.admin_console.services.device_text_service import device_text_service
     from apps.admin_console.services.email_notification_service import email_notification_service
     from apps.admin_console.services.history_retention_service import history_retention_service
     from apps.admin_console.services.ipc_service import ipc_service
@@ -151,6 +157,7 @@ async def on_startup():
     state.is_shutting_down = False
     state.is_draining = False
     state.shutdown_event.clear()
+    device_hub_supervisor.reopen()
     write_server_info(
         port=getattr(state, "port", 8000),
         host=getattr(state, "host", "127.0.0.1"),
@@ -202,6 +209,9 @@ async def on_shutdown():
     state.is_shutting_down = True
     state.shutdown_event.set()
     await email_notification_service.stop()
+    await device_hub_supervisor.shutdown()
+    # A running task may share the helper tunnel, so leave busy devices alone.
+    await asyncio.to_thread(device_text_service.close, is_device_busy)
     task_queue_service._broadcast_event("server_shutdown", {"status": "stopping"})
     owned_session_ids = {
         str(item["session_id"])
@@ -255,7 +265,6 @@ async def on_shutdown():
 
 
 # Mount modular routers
-app.include_router(stream.router)
 app.include_router(media.router)
 app.include_router(sessions.router)
 app.include_router(steps.router)
@@ -264,6 +273,7 @@ app.include_router(schedules.router)
 app.include_router(email_settings.router)
 app.include_router(replay.router)
 app.include_router(remote.router)
+app.include_router(device_hub.router)
 app.include_router(system.router)
 try:
     from admin_console.routers import history_settings, model_settings
@@ -483,6 +493,7 @@ def run_ui_server(host: str, port: int, reload: bool = False) -> None:
                 port=port,
                 reload=True,
                 timeout_graceful_shutdown=5,
+                ws_per_message_deflate=False,
             )
             return
 
@@ -491,6 +502,8 @@ def run_ui_server(host: str, port: int, reload: bool = False) -> None:
             host=host,
             port=port,
             timeout_graceful_shutdown=5,
+            # The only WebSockets carry H.264; compressing it only adds latency.
+            ws_per_message_deflate=False,
         )
         server = ArtemisUvicornServer(config)
         app.state.uvicorn_server = server

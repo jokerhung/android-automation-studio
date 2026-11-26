@@ -217,6 +217,13 @@ setup(
             "tray/*.png",
         ],
         "apps.admin_console": ["index.html"],
+        # Live View runtime manifest; `npm ci` and prepare.mjs run on the host.
+        "apps": [
+            "device_hub/package.json",
+            "device_hub/package-lock.json",
+            "device_hub/launcher.mjs",
+            "device_hub/prepare.mjs",
+        ],
     },
     include_package_data=False,
     ext_modules=ext_modules,

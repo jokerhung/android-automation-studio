@@ -1,5 +1,7 @@
 ﻿# Đặc tả: Tab Remote Phone — chọn thiết bị bằng combo box và điều khiển điện thoại qua trình duyệt
 
+> **Cập nhật 2026-11:** phần transport hình và điều khiển (§3.2, §3.3, §4) đã được thay bằng `expo-device-hub`; xem [expo-device-hub-migration-plan.md](expo-device-hub-migration-plan.md). Pipeline MJPEG mô tả bên dưới đã được gỡ. Quy tắc chọn thiết bị, trạng thái UI và bảo mật còn lại vẫn áp dụng.
+
 Ngày: 2026-11-01
 Trạng thái: Đã triển khai MVP; còn giới hạn đã ghi ở §11.
 Phạm vi khảo sát: đã kiểm tra thiết bị QV770X1KE9 (A204SO, Android 14); tap ADB khoảng 110 ms, 10 lần screencap khoảng 3.48 s (~2.88 FPS).

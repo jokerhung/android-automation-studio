@@ -1,5 +1,7 @@
 # Kế hoạch: Android Live View trong tab Workspace
 
+> **Cập nhật 2026-11:** phần transport hình và điều khiển (§4) đã được thay bằng `expo-device-hub`; xem [expo-device-hub-migration-plan.md](expo-device-hub-migration-plan.md). Pipeline MJPEG mô tả bên dưới đã được gỡ. Quy tắc chọn thiết bị, trạng thái UI và bảo mật còn lại vẫn áp dụng.
+
 Ngày: 2026-09-14  
 Trạng thái: Đề xuất triển khai — chưa thay đổi tính năng.  
 Phạm vi khảo sát: đọc mã nguồn hiện tại; chưa đo FPS, độ trễ hoặc xác minh stream trên thiết bị thật.

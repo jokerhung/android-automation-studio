@@ -427,6 +427,32 @@ if ($FrontendBuildRequired) {
     Write-Host "   [OK] $FrontendLabel frontend compiled successfully." -ForegroundColor Green
 } else { Write-Host "   [OK] Selected $FrontendLabel frontend artifact is current." -ForegroundColor Green }
 
+# Live View / Remote Phone runtime (pinned expo-device-hub). Optional: a failure
+# only disables the live screen, everything else keeps working.
+$HubDir = Join-Path $RootDir "apps\device_hub"
+$HubPackage = Join-Path $HubDir "node_modules\expo-device-hub\package.json"
+$HubStamp = Join-Path $HubDir "node_modules\.package-lock.json"
+if (Test-NodeCompatible) {
+    $hubNpm = if (Test-CommandExists "npm.cmd") { "npm.cmd" } else { "npm" }
+    Push-Location $HubDir
+    try {
+        $hubStale = -not (Test-Path $HubPackage) -or -not (Test-Path $HubStamp)
+        if (-not $hubStale) { $hubStale = (Get-Item "package-lock.json").LastWriteTimeUtc -gt (Get-Item $HubStamp).LastWriteTimeUtc }
+        if ($hubStale) {
+            Write-Host "   [INFO] Installing Live View runtime (expo-device-hub)..." -ForegroundColor Cyan
+            & $hubNpm ci --no-audit --no-fund
+            if ($LASTEXITCODE -ne 0) { throw "npm ci failed with exit code $LASTEXITCODE" }
+        }
+        & node prepare.mjs
+        if ($LASTEXITCODE -ne 0) { throw "scrcpy-server verification failed with exit code $LASTEXITCODE" }
+    } catch {
+        Write-Host "   [WARN] Live View could not be installed; Remote Phone and the Live tab are unavailable. $_" -ForegroundColor Yellow
+    } finally { Pop-Location }
+    $global:LASTEXITCODE = 0
+} else {
+    Write-Host "   [WARN] Node.js $NodeRequirement not found; Remote Phone and the Live tab are unavailable." -ForegroundColor Yellow
+}
+
 # 7. Optionally configure MCP for detected AI IDEs
 Write-Host ""
 Write-Host "   [INFO] Would you like to configure ARTEMIS MCP & testing rules for your AI IDEs?" -ForegroundColor Cyan

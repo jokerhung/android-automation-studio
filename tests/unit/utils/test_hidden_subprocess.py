@@ -7,7 +7,7 @@ import pytest
 
 from artemis.utils import subprocess_utils
 from artemis.core.diagnostics.probes.adb_probe import AdbDeviceProbe
-from apps.admin_console.services.device_stream_service import DeviceStreamService
+from apps.admin_console.services import device_input_service
 
 
 @pytest.mark.parametrize(
@@ -40,34 +40,17 @@ async def test_readiness_shell_and_discovery_launch_hidden(platform):
 
 
 @pytest.mark.asyncio
-async def test_stream_discovery_and_capture_are_hidden():
-    service = DeviceStreamService()
-    discovery = Mock(returncode=0)
-    discovery.communicate = AsyncMock(
-        return_value=(b"List of devices attached\nserial-1\tdevice\n", b"")
-    )
-    capture = Mock(returncode=0)
-
-    async def communicate():
-        service._active_listeners = 0
-        return b"frame" * 300, b""
-
-    capture.communicate = communicate
+async def test_remote_paste_key_is_launched_hidden():
+    proc = Mock(returncode=0)
+    proc.communicate = AsyncMock(return_value=(b"", b""))
     with (
         patch.object(subprocess_utils.sys, "platform", "win32"),
-        patch("apps.admin_console.services.device_stream_service.find_adb", return_value="adb"),
-        patch(
-            "asyncio.create_subprocess_exec",
-            new_callable=AsyncMock,
-            side_effect=[discovery, capture],
-        ) as spawn,
+        patch("apps.admin_console.services.device_input_service.find_adb", return_value="adb"),
+        patch("asyncio.create_subprocess_exec", new_callable=AsyncMock, return_value=proc) as spawn,
     ):
-        service._active_listeners = 1
-        await service._capture_loop()
-    assert spawn.await_count == 2
-    assert spawn.await_args_list[1].args == ("adb", "-s", "serial-1", "exec-out", "screencap", "-p")
-    assert all(call.kwargs["creationflags"] == 0x08000000 for call in spawn.await_args_list)
-    assert service._latest_frame == b"frame" * 300
+        await device_input_service._run("serial-1", "keyevent", "279")
+    assert spawn.await_args.args == ("adb", "-s", "serial-1", "shell", "input", "keyevent", "279")
+    assert spawn.await_args.kwargs["creationflags"] == 0x08000000
 
 
 def test_adb_session_preserves_other_creation_flags():

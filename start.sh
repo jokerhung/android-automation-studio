@@ -428,6 +428,25 @@ if [ "${FRONTEND_BUILD_REQUIRED}" = true ]; then
     echo -e "   ${GREEN}✓ ${FRONTEND_LABEL} frontend compiled successfully.${NC}"
 fi
 
+# Live View / Remote Phone runtime (pinned expo-device-hub). Optional: a failure
+# only disables the live screen, everything else keeps working.
+HUB_DIR="${SCRIPT_DIR}/apps/device_hub"
+HUB_PACKAGE="${HUB_DIR}/node_modules/expo-device-hub/package.json"
+if is_node_compatible; then
+    if ! (
+        cd "${HUB_DIR}"
+        if [ ! -f "${HUB_PACKAGE}" ] || [ package-lock.json -nt node_modules/.package-lock.json ]; then
+            echo -e "   ${BLUE}📱 Installing Live View runtime (expo-device-hub)...${NC}"
+            npm ci --no-audit --no-fund
+        fi
+        node prepare.mjs
+    ); then
+        echo -e "   ${YELLOW}⚠ Live View could not be installed; Remote Phone and the Live tab are unavailable. Run ./start.sh again to retry.${NC}"
+    fi
+else
+    echo -e "   ${YELLOW}⚠ Node.js $(node_requirement) not found; Remote Phone and the Live tab are unavailable.${NC}"
+fi
+
 # 7. Optionally configure MCP for detected AI IDEs
 echo ""
 echo -e "   ${CYAN}🔌 Would you like to configure ARTEMIS MCP & testing rules for your AI IDEs?${NC}"

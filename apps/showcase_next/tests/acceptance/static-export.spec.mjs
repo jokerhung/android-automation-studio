@@ -139,17 +139,6 @@ test('controlled sample video supports full and single-range requests', async ({
   expect(invalid.headers()['content-range']).toBe('bytes */' + expected.length);
 });
 
-test('controlled device-live endpoint returns finite MJPEG frames', async ({ request }) => {
-  const response = await request.get('/api/stream/device-live');
-  expect(response.status()).toBe(200);
-  expect(response.headers()['content-type']).toContain(
-    'multipart/x-mixed-replace; boundary=artemis-acceptance-frame',
-  );
-  const body = Buffer.from(await response.body());
-  expect(body.includes(Buffer.from('ARTEMIS-MJPEG-FRAME'))).toBe(true);
-  expect(body.toString('latin1').match(/--artemis-acceptance-frame\r\n/g)).toHaveLength(2);
-});
-
 test('/admin keeps priority over the Next UI catch-all', async ({ page }) => {
   expect((await page.goto('/admin'))?.status()).toBe(200);
   await expect(page).toHaveTitle('Artemis Debug UI');

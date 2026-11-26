@@ -128,3 +128,6 @@ Thumbs.db
 # compress file
 *.rar
 *.zip
+
+# Pinned device hub runtime (npm ci)
+apps/device_hub/node_modules/

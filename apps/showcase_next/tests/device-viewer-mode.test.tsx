@@ -19,6 +19,12 @@ vi.mock('@/features/workspace/provider', async () => {
   };
 });
 
+vi.mock('@/features/device-live/DeviceLiveView', () => ({
+  DeviceLiveView: ({ serial, viewOnly }: { serial: string; viewOnly?: boolean }) => (
+    <div data-testid="live" data-serial={serial} data-view-only={String(Boolean(viewOnly))} />
+  ),
+}));
+
 const session = { session_id: 's', status: 'completed' };
 const details: SessionDetails = {
   session, steps: [{ image_url: '/frame.jpg' }], checks: [], notes: null, usage: null, startup: [],
@@ -48,5 +54,27 @@ describe('Device viewer default mode', () => {
     expect(screen.getByRole('button', { name: 'Steps' })).toHaveClass('active');
     rerender(<DeviceViewer session={{ ...session, session_id: 'other' }} details={details} isActive={false} />);
     expect(screen.getByRole('button', { name: 'Replay' })).toHaveClass('active');
+  });
+});
+
+describe('Device viewer live tab', () => {
+  const running = { session_id: 'live', status: 'running' as const };
+
+  it('watches only the session device, view only', () => {
+    render(<DeviceViewer session={{ ...running, device_serial: 'serial-7' }} details={null} isActive />);
+    expect(screen.getByTestId('live')).toHaveAttribute('data-serial', 'serial-7');
+    expect(screen.getByTestId('live')).toHaveAttribute('data-view-only', 'true');
+  });
+
+  it.each([undefined, null, '', 'pending', 'any', 'default'])('shows an empty state instead of guessing a device for %s', serial => {
+    render(<DeviceViewer session={{ ...running, device_serial: serial ?? null }} details={null} isActive />);
+    expect(screen.queryByTestId('live')).toBeNull();
+    expect(screen.getByText('No device is assigned to this session yet.')).toBeInTheDocument();
+  });
+
+  it('disconnects when another tab is selected', () => {
+    render(<DeviceViewer session={{ ...running, device_serial: 'serial-7' }} details={details} isActive />);
+    fireEvent.click(screen.getByRole('button', { name: 'Steps' }));
+    expect(screen.queryByTestId('live')).toBeNull();
   });
 });

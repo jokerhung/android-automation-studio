@@ -214,9 +214,6 @@ Installer stage/exit records are in `logs/install.log`; command details also
 appear in the terminal. The server log's actual path is printed after startup.
 Do not post `.env` or lifecycle metadata containing the internal token.
 
-## Remote Phone
-
-After the console is running, open `/remote/` to view and control one connected Android device. Screen capture uses per-device MJPEG and controls use same-origin JSON requests. Control is restricted to loopback by default; set `ARTEMIS_REMOTE_CONTROL_ALLOW_LAN=1` only on a trusted LAN. ADB input and `screencap` latency are suitable for normal UI actions, not real-time games.
 After a readiness timeout a server may still be starting; inspect status and
 stop it explicitly before changing configuration or retrying a repair.
 
@@ -225,6 +222,29 @@ may leave it behind: only remove that directory after confirming no installer
 is running. Windows uses an exclusive file handle released by the OS on exit;
 the zero-content lock file can remain. Temporary source staging is unique to
 each attempt and cleaned on normal exit/cancellation.
+
+## Remote Phone and Live View
+
+After the console is running, open `/remote/` to view and control one connected
+Android device. The Workspace **Live** tab is view-only. Both show H.264 from
+scrcpy through `expo-device-hub`, pinned in `apps/device_hub`.
+
+The installer runs `npm ci` in `apps/device_hub` and then `node prepare.mjs`,
+which downloads `scrcpy-server` 4.0 and verifies its published SHA-256. A
+failure there is reported as a warning and does not stop the installation: only
+the live screen is unavailable (`node_missing` or `hub_not_installed`). Run
+`uv run artemis doctor` to check, and rerun the installer to retry.
+
+On a computer without access to the npm registry or GitHub, install on a
+connected computer with the same operating system and CPU architecture, then
+copy `apps/device_hub/node_modules` across. `SERVE_EMU_SCRCPY_BASE_URL` may point
+`prepare.mjs` at a mirror with the scrcpy release layout; the checksum still has
+to match. `ARTEMIS_NODE` selects a specific Node.js binary.
+
+Control follows the bind address: a server listening beyond loopback lets every
+client that can open the console control the phone. Non-ASCII typing and paste
+need the ARTEMIS Accessibility Helper on the phone and overwrite its clipboard.
+The ADB server must be on the same computer as ARTEMIS.
 
 ## Ticket 3 local verification (2026-10-29)
 

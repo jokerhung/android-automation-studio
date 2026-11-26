@@ -1,0 +1,16 @@
+{
+  "name": "artemis-device-hub",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pinned expo-device-hub runtime used by the ARTEMIS console for Live View and Remote Phone.",
+  "type": "module",
+  "engines": {
+    "node": ">=20.9.0"
+  },
+  "scripts": {
+    "prepare-runtime": "node prepare.mjs"
+  },
+  "dependencies": {
+    "expo-device-hub": "0.26.1"
+  }
+}

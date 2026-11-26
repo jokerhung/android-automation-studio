@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 import uvicorn
 
@@ -23,8 +23,8 @@ ROUTES = {
 }
 PROTECTED = ("api/", "images/", "videos/", "local_file", "docs", "openapi.json", "redoc")
 VIDEO = b"\x00\x00\x00\x18ftypmp42ARTEMIS-acceptance-video"
-MJPEG_BOUNDARY = "artemis-acceptance-frame"
-MJPEG_FRAME = b"\xff\xd8ARTEMIS-MJPEG-FRAME\xff\xd9"
+# What the Remote Phone page sent over the fake hub socket, per connection.
+HUB_MESSAGES: list[dict] = []
 
 app = FastAPI(
     title="ARTEMIS static export acceptance fixture",
@@ -92,35 +92,44 @@ async def controlled_video(request: Request):
     )
 
 
-@app.get("/api/stream/device-live", include_in_schema=False)
-async def controlled_mjpeg():
-    part = (
-        f"--{MJPEG_BOUNDARY}\r\n"
-        "Content-Type: image/jpeg\r\n"
-        f"Content-Length: {len(MJPEG_FRAME)}\r\n\r\n"
-    ).encode("ascii") + MJPEG_FRAME + b"\r\n"
-    body = part + part + f"--{MJPEG_BOUNDARY}--\r\n".encode("ascii")
-    return Response(
-        body,
-        media_type=f"multipart/x-mixed-replace; boundary={MJPEG_BOUNDARY}",
-        headers={"X-Artemis-Acceptance": "controlled"},
-    )
-
 @app.get("/api/remote/devices", include_in_schema=False)
 async def remote_devices():
-    return JSONResponse({"devices":[{"serial":"acceptance-device","model":"Acceptance Pixel","state":"device","is_busy":False,"busy_session_id":None,"screen_width":1080,"screen_height":1920,"controllable":True,"uncontrollable_reason":None}]})
+    return JSONResponse({"devices":[{"serial":"acceptance-device","model":"Acceptance Pixel","state":"device","is_busy":False,"busy_session_id":None,"controllable":True,"uncontrollable_reason":None}]})
 
 @app.get("/api/remote/state", include_in_schema=False)
 async def remote_state(device_serial: str):
-    return JSONResponse({"serial":device_serial,"state":"device","frame_sequence":1,"frame_age_ms":10,"screen_width":1080,"screen_height":1920,"rotation":0,"controllable":True,"reason":None,"stream_url":f"/api/remote/stream?device_serial={device_serial}"})
+    return JSONResponse({"serial":device_serial,"state":"device","controllable":True,"reason":None,"text_input_error":None})
 
-@app.get("/api/remote/stream", include_in_schema=False)
-async def remote_stream(device_serial: str):
-    return await controlled_mjpeg()
+@app.post("/api/remote/input/text", include_in_schema=False)
+async def remote_input(request: Request):
+    return JSONResponse({"ok":True,"mode":"clipboard"})
 
-@app.post("/api/remote/input/{kind}", include_in_schema=False)
-async def remote_input(kind: str, request: Request):
-    return JSONResponse({"ok":True,"sequence":1,"mode":"ascii","kind":kind})
+
+@app.get("/api/device-hub-status", include_in_schema=False)
+async def device_hub_status():
+    return JSONResponse({"backend":"hub","state":"stopped","version":"acceptance","error_code":None,"detail":None})
+
+
+@app.get("/api/device-hub/vendor/serve-emu/api", include_in_schema=False)
+@app.get("/api/device-hub-view/vendor/serve-emu/api", include_in_schema=False)
+async def device_hub_stream_config(device: str):
+    return JSONResponse({"serial":device,"status":"streaming","codec":"h264","streamMode":"scrcpy","inputSource":"scrcpy","width":1080,"height":1920})
+
+
+@app.websocket("/api/device-hub/vendor/serve-emu/ws")
+async def device_hub_stream(websocket: WebSocket):
+    # No video is produced; this records what the page asks the phone to do.
+    await websocket.accept()
+    try:
+        while True:
+            HUB_MESSAGES.append({"device": websocket.query_params.get("device"), "message": await websocket.receive_json()})
+    except WebSocketDisconnect:
+        pass
+
+
+@app.get("/__hub_messages", include_in_schema=False)
+async def hub_messages():
+    return JSONResponse({"messages": HUB_MESSAGES})
 
 
 @app.api_route(

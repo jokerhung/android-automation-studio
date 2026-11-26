@@ -18,6 +18,7 @@
     "test:acceptance:artifact": "python -m pytest ../../tests/integration/static_hosting/test_next_production_artifact.py -m integration"
   },
   "dependencies": {
+    "@expo/hub-client": "1.14.1",
     "@fontsource/inter": "^5.3.0",
     "@fontsource/outfit": "^5.3.0",
     "@tailwindcss/postcss": "^4.3.3",

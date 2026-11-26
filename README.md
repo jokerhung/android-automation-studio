@@ -42,7 +42,7 @@ See [installation details and release status](docs/installation.md).
 - 🎬 **Recording and replay** — review device media, recorded steps and video with timeline and speed controls.
 - 📅 **Recurring task schedules** — interval, daily and weekly runs with timezone selection, previews and history.
 - 🧠 **Configurable AI providers** — choose default/fallback models, API keys or the local OpenAI ACP bridge described below.
-- 📱 **Android device tools** — local/remote ADB, emulator controls and a Remote Phone page for ordinary UI input.
+- 📱 **Android device tools** — local/remote ADB, emulator controls, and a Remote Phone page with a real-time H.264 screen and touch control.
 - 🔌 **MCP integration** — expose automation capabilities to compatible AI assistants through the inherited ARTEMIS MCP server.
 
 ---
@@ -68,6 +68,7 @@ flowchart LR
 | `artemis/` | Python automation runtime, agents, device drivers, services and CLI |
 | `apps/admin_console/` | FastAPI web/API server and administration routes |
 | `apps/showcase_next/` | Next.js / TypeScript web interface with shadcn/ui; static export in `out/` |
+| `apps/device_hub/` | Pinned `expo-device-hub` runtime behind Live View and Remote Phone |
 | `packages/artemis-client/` | Python client SDK, managed as a uv workspace package |
 | `mcp_server/` | MCP server integration for compatible AI assistants |
 | `scripts/` | Bootstrap, build, lifecycle and verification helpers |
@@ -82,7 +83,7 @@ flowchart LR
 
 - Git.
 - Python **3.12+**, managed through [uv](https://docs.astral.sh/uv/).
-- Node.js **20.9+** and npm for building the frontend; the repository CI uses Node **22.22.3**.
+- Node.js **20.9+** and npm, for building the frontend and for running Live View / Remote Phone; the repository CI uses Node **22.22.3**.
 - An Android phone with **USB debugging enabled and authorized**, or a running Android emulator.
 - ADB for device connectivity; scrcpy/FFmpeg for recording-related capabilities.
 - Credentials for the AI provider you intend to use.
@@ -107,6 +108,8 @@ if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 uv sync --locked
 npm.cmd ci --prefix apps/showcase_next
 npm.cmd run build --prefix apps/showcase_next
+npm.cmd ci --prefix apps/device_hub
+node apps/device_hub/prepare.mjs
 uv run python -m artemis ui --port 8009 --open
 ```
 
@@ -151,6 +154,8 @@ For an explicit build and run:
 uv sync --locked
 npm ci --prefix apps/showcase_next
 npm run build --prefix apps/showcase_next
+npm ci --prefix apps/device_hub
+node apps/device_hub/prepare.mjs
 uv run python -m artemis ui --port 8009 --open
 ```
 
@@ -173,6 +178,8 @@ For an explicit build and run:
 uv sync --locked
 npm ci --prefix apps/showcase_next
 npm run build --prefix apps/showcase_next
+npm ci --prefix apps/device_hub
+node apps/device_hub/prepare.mjs
 uv run python -m artemis ui --port 8009 --open
 ```
 
@@ -181,6 +188,17 @@ Linux setup can use the available package manager or supported user-space fallba
 ```bash
 bash start.sh --port 8010 --no-open
 ```
+
+#### Remote Phone and Live View
+
+`/remote/` shows and controls one Android device; the **Live** tab in Workspace is view-only and follows the device of the selected session. Video is H.264 from scrcpy through [`expo-device-hub`](https://github.com/expo/expo-device-hub) (MIT), which ARTEMIS starts on demand on loopback only and reaches through a filtering proxy.
+
+- **Requirements:** Node.js 20.9+ at runtime and the pinned packages in `apps/device_hub`. The start scripts and installers run `npm ci` there, then `node prepare.mjs`, which downloads `scrcpy-server` 4.0 and verifies its published SHA-256. `uv run artemis doctor` reports the state. Without them only the live screen is unavailable.
+- **Controls:** click, press and hold, drag, mouse wheel, and the physical keyboard after enabling keyboard capture. A rail beside the framed phone has Back, Home, Recents, Power, save screenshot (the current frame, at stream resolution), show/hide the phone frame and full screen. While a task owns the device the page is view-only.
+- **Vietnamese and other non-ASCII text, and Ctrl/⌘+V paste:** these need the ARTEMIS Accessibility Helper to be installed and enabled on the phone (Remote Phone does not install it). The text is pasted through the phone's clipboard, **overwriting what was there**. Plain ASCII typing needs no helper.
+- **Access:** control follows the server bind address. A server listening beyond loopback (the installer's default) lets everyone who can open the console control the phone; use `--local-only` or a trusted network.
+- **ADB:** the ADB server must run on the same computer as ARTEMIS; a remote ADB server is not supported for the live screen.
+- Over plain HTTP on a LAN address the browser falls back from WebCodecs to Media Source Extensions, with somewhat higher latency. Safari on iOS has not been tested.
 
 #### Open the application and configure it
 

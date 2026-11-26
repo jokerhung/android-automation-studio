@@ -48,7 +48,7 @@ async def test_adb_remote_and_lifecycle_apis_accept_localhost_and_lan(monkeypatc
             system.adb_server_connection, method, AsyncMock(return_value={"success": True})
         )
     operations = {}
-    for method in ("tap", "swipe", "text", "key"):
+    for method in ("text",):
         operations[method] = AsyncMock(return_value={"ok": True})
         monkeypatch.setattr(remote.inputs, method, operations[method])
     async with AsyncClient(
@@ -89,7 +89,7 @@ async def test_adb_remote_and_lifecycle_apis_accept_localhost_and_lan(monkeypatc
     "path,payload",
     [
         ("/api/system/adb/server/probe", {"host": "127.0.0.1", "port": 5037}),
-        ("/api/remote/input/tap", {"device_serial": "test-device"}),
+        ("/api/remote/input/text", {"device_serial": "test-device", "text": "a"}),
         ("/api/system/restart", {}),
         ("/api/system/shutdown", {}),
     ],
@@ -100,9 +100,9 @@ async def test_cross_origin_lan_requests_do_not_execute_operations(monkeypatch, 
     app.add_middleware(SameOriginBoundaryMiddleware)
     app.include_router(system.router)
     app.include_router(remote.router)
-    probe, tap = AsyncMock(), AsyncMock()
+    probe, paste = AsyncMock(), AsyncMock()
     monkeypatch.setattr(system.adb_server_connection, "probe", probe)
-    monkeypatch.setattr(remote.inputs, "tap", tap)
+    monkeypatch.setattr(remote.inputs, "text", paste)
     with patch("threading.Thread") as thread:
         async with AsyncClient(
             transport=ASGITransport(app=app, client=("192.168.1.20", 5000)),
@@ -114,4 +114,4 @@ async def test_cross_origin_lan_requests_do_not_execute_operations(monkeypatch, 
         assert result.status_code == 403
         thread.assert_not_called()
     probe.assert_not_awaited()
-    tap.assert_not_awaited()
+    paste.assert_not_awaited()

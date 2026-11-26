@@ -24,7 +24,8 @@ echo       Artemis Autonomous Mobile Agent UI
 echo ======================================================
 echo.
 
-rem Run the PowerShell bootstrap with execution policy bypass.
+rem Run the PowerShell bootstrap with execution policy bypass. It also installs
+rem the optional Live View runtime in apps\device_hub (Remote Phone, Live tab).
 rem Port defaults to 8009 in start.ps1; pass -Port <number> to override it.
 rem   start.bat             -> build (if stale) + run in this console (foreground)
 rem   start.bat -Daemon     -> build (if stale) + run detached in the background

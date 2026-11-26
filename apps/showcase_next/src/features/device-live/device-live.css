@@ -1,0 +1,231 @@
+.deviceLive {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-height: inherit;
+}
+
+/* A size container, so the frame can keep the device's aspect ratio in any box. */
+.deviceLiveStage {
+  container-type: size;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9rem;
+  overflow: hidden;
+  margin: 0.6rem;
+  --rail-space: 0px;
+}
+
+/* The rail's width plus the gap, taken from the room the phone may use. */
+.deviceLiveStage[data-rail='true'] {
+  --rail-space: 4.2rem;
+}
+
+/* The phone body keeps its aspect ratio inside whatever box the stage has. */
+.deviceLiveBody {
+  container-type: size;
+  position: relative;
+  flex: none;
+  width: min(calc(100cqw - var(--rail-space)), calc(100cqh * var(--body-ratio)));
+  height: min(100cqh, calc((100cqw - var(--rail-space)) / var(--body-ratio)));
+}
+
+.deviceLiveFrame {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #000;
+}
+
+.deviceLiveShell {
+  display: none;
+}
+
+/* cqmin follows the phone's short side, so portrait and landscape look alike. */
+.deviceLive[data-framed='true'] .deviceLiveFrame {
+  inset: 4.1cqmin;
+  border-radius: 7.8cqmin;
+}
+
+.deviceLive[data-framed='true'] .deviceLiveShell {
+  display: block;
+  position: absolute;
+  inset: 0;
+  border-radius: 11.5cqmin;
+  background: #10131c;
+  box-shadow:
+    inset 0 0 0 0.45cqmin #5a6178,
+    inset 0 0 0 1.1cqmin #2b3042,
+    inset 0 0 0 2.6cqmin #1a1e2b;
+}
+
+.deviceLiveKey {
+  position: absolute;
+  right: -0.9cqmin;
+  width: 1.1cqmin;
+  border-radius: 0 1cqmin 1cqmin 0;
+  background: #454b60;
+}
+
+.deviceLiveKeyPower {
+  top: 17%;
+  height: 10%;
+}
+
+.deviceLiveKeyVolume {
+  top: 31%;
+  height: 15%;
+}
+
+/* Turned sideways, the same two keys sit on the top edge. */
+.deviceLiveBody[data-landscape='true'] .deviceLiveKey {
+  top: -0.9cqmin;
+  right: auto;
+  height: 1.1cqmin;
+  border-radius: 1cqmin 1cqmin 0 0;
+}
+
+.deviceLiveBody[data-landscape='true'] .deviceLiveKeyPower {
+  left: 17%;
+  width: 10%;
+}
+
+.deviceLiveBody[data-landscape='true'] .deviceLiveKeyVolume {
+  left: 31%;
+  width: 15%;
+}
+
+.deviceLiveScreen {
+  position: absolute;
+  inset: 0;
+}
+
+.deviceLiveOverlay,
+.deviceLiveMessage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 1rem;
+  margin: 0;
+  text-align: center;
+  color: #e2e8f0;
+  font-size: 0.85rem;
+}
+
+.deviceLiveOverlay {
+  position: absolute;
+  inset: 0;
+  background: rgb(2 6 23 / 70%);
+}
+
+.deviceLiveMessage {
+  flex: 1;
+}
+
+.deviceLiveLoading {
+  color: #94a3b8;
+  font-size: 0.85rem;
+}
+
+.deviceLiveBadge {
+  position: absolute;
+  top: 0.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  background: rgb(2 6 23 / 80%);
+  color: #e2e8f0;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.deviceLiveOverlay button,
+.deviceLiveMessage button {
+  padding: 0.35rem 0.8rem;
+  border: 1px solid #475569;
+  border-radius: 0.4rem;
+  background: #1e293b;
+  color: #e2e8f0;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+/* Floating pill of device controls beside the phone. */
+.deviceRail {
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  flex: none;
+  max-height: 100cqh;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.deviceRailPill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.4rem;
+  border: 1px solid #232733;
+  border-radius: 999px;
+  background: #0c0e14;
+}
+
+.deviceRailButton {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.2rem;
+  height: 2.2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #aeb4c6;
+  cursor: pointer;
+}
+
+.deviceRailButton svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.deviceRailButton:hover:not(:disabled) {
+  background: #232838;
+  color: #fff;
+}
+
+.deviceRailButton[aria-pressed='true'] {
+  background: #2b3144;
+  color: #fff;
+}
+
+.deviceRailButton:focus-visible {
+  outline: 2px solid #7c9cff;
+  outline-offset: 1px;
+}
+
+.deviceRailButton:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.deviceRailDivider {
+  width: 1.25rem;
+  height: 1px;
+  margin: 0.15rem 0;
+  background: #2c3140;
+}
+
+.deviceLive:fullscreen {
+  height: 100%;
+  background: #000;
+}

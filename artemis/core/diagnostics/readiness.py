@@ -43,6 +43,7 @@ CHECK_ORDER: dict[str, int] = {
     "android_adb": 4,
     "toolchain": 5,
     "vision_ocr_key": 6,
+    "device_hub": 7,
 }
 
 

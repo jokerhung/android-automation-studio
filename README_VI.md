@@ -42,7 +42,7 @@ Xem [chi tiết cài đặt và tình trạng phát hành](docs/installation.md)
 - 🎬 **Ghi hình và phát lại** — xem lại hình ảnh thiết bị, các bước đã ghi và video với thanh thời gian cùng tùy chỉnh tốc độ.
 - 📅 **Lịch tác vụ định kỳ** — chạy theo khoảng thời gian, hằng ngày hoặc hằng tuần, với lựa chọn múi giờ, xem trước và lịch sử.
 - 🧠 **Tùy chỉnh nhà cung cấp AI** — chọn mô hình mặc định/dự phòng, khóa API hoặc cầu nối OpenAI ACP cục bộ.
-- 📱 **Công cụ thiết bị Android** — ADB cục bộ/từ xa, điều khiển trình giả lập và trang Remote Phone để thao tác giao diện thông thường.
+- 📱 **Công cụ thiết bị Android** — ADB cục bộ/từ xa, điều khiển trình giả lập và trang Remote Phone với màn hình H.264 thời gian thực cùng điều khiển cảm ứng.
 - 🔌 **Tích hợp MCP** — cung cấp khả năng tự động hóa cho các trợ lý AI tương thích thông qua máy chủ MCP kế thừa từ ARTEMIS.
 
 ---
@@ -68,6 +68,7 @@ flowchart LR
 | `artemis/` | Bộ thực thi tự động hóa Python, các agent, trình điều khiển thiết bị, dịch vụ và CLI |
 | `apps/admin_console/` | Máy chủ web/API FastAPI và các tuyến quản trị |
 | `apps/showcase_next/` | Giao diện web Next.js / TypeScript với shadcn/ui; bản xuất tĩnh trong `out/` |
+| `apps/device_hub/` | Runtime `expo-device-hub` ghim phiên bản, phục vụ Live View và Remote Phone |
 | `packages/artemis-client/` | SDK Python cho client, được quản lý dưới dạng gói trong uv workspace |
 | `mcp_server/` | Tích hợp máy chủ MCP cho các trợ lý AI tương thích |
 | `scripts/` | Script khởi tạo, build, quản lý vòng đời và kiểm tra |
@@ -82,7 +83,7 @@ flowchart LR
 
 - Git.
 - Python **3.12+**, quản lý bằng [uv](https://docs.astral.sh/uv/).
-- Node.js **20.9+** và npm để build frontend; CI của repository sử dụng Node **22.22.3**.
+- Node.js **20.9+** và npm, để build frontend và để chạy Live View / Remote Phone; CI của repository sử dụng Node **22.22.3**.
 - Điện thoại Android đã **bật USB debugging và cấp quyền kết nối**, hoặc trình giả lập Android đang chạy.
 - ADB để kết nối thiết bị; scrcpy/FFmpeg cho các chức năng liên quan đến ghi hình.
 - Thông tin xác thực của nhà cung cấp AI bạn muốn sử dụng.
@@ -107,6 +108,8 @@ if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 uv sync --locked
 npm.cmd ci --prefix apps/showcase_next
 npm.cmd run build --prefix apps/showcase_next
+npm.cmd ci --prefix apps/device_hub
+node apps/device_hub/prepare.mjs
 uv run python -m artemis ui --port 8009 --open
 ```
 
@@ -151,6 +154,8 @@ bash start.sh
 uv sync --locked
 npm ci --prefix apps/showcase_next
 npm run build --prefix apps/showcase_next
+npm ci --prefix apps/device_hub
+node apps/device_hub/prepare.mjs
 uv run python -m artemis ui --port 8009 --open
 ```
 
@@ -173,6 +178,8 @@ bash start.sh
 uv sync --locked
 npm ci --prefix apps/showcase_next
 npm run build --prefix apps/showcase_next
+npm ci --prefix apps/device_hub
+node apps/device_hub/prepare.mjs
 uv run python -m artemis ui --port 8009 --open
 ```
 
@@ -181,6 +188,17 @@ Thiết lập trên Linux có thể dùng trình quản lý gói sẵn có hoặ
 ```bash
 bash start.sh --port 8010 --no-open
 ```
+
+#### Remote Phone và Live View
+
+`/remote/` hiển thị và điều khiển một thiết bị Android; tab **Live** trong Workspace chỉ cho xem và bám theo thiết bị của phiên đang chọn. Hình là H.264 từ scrcpy qua [`expo-device-hub`](https://github.com/expo/expo-device-hub) (MIT). ARTEMIS chỉ khởi chạy hub khi cần, hub chỉ nghe trên loopback và được truy cập qua một proxy có lọc.
+
+- **Yêu cầu:** Node.js 20.9+ lúc chạy và các gói đã ghim trong `apps/device_hub`. Script khởi động và trình cài đặt chạy `npm ci` tại đó, rồi `node prepare.mjs` để tải `scrcpy-server` 4.0 và kiểm tra SHA-256 đã công bố. `uv run artemis doctor` cho biết trạng thái. Thiếu các thành phần này thì chỉ màn hình trực tiếp không dùng được.
+- **Điều khiển:** nhấn, nhấn giữ, kéo, lăn chuột, và bàn phím vật lý sau khi bật chế độ bắt phím. Thanh nút cạnh khung điện thoại gồm Back, Home, Recents, Power, lưu ảnh màn hình (khung hình hiện tại, ở độ phân giải của luồng hình), bật/tắt khung điện thoại và toàn màn hình. Khi một tác vụ đang giữ thiết bị, trang chỉ cho xem.
+- **Tiếng Việt và ký tự ngoài ASCII, cùng thao tác dán Ctrl/⌘+V:** cần cài và bật ARTEMIS Accessibility Helper trên điện thoại (Remote Phone không tự cài). Văn bản được dán qua clipboard của điện thoại và **ghi đè nội dung đang có**. Gõ ASCII thường không cần helper.
+- **Quyền truy cập:** quyền điều khiển theo địa chỉ mà server lắng nghe. Nếu server nghe ngoài loopback (mặc định của trình cài đặt), mọi người mở được console đều điều khiển được điện thoại; hãy dùng `--local-only` hoặc mạng tin cậy.
+- **ADB:** ADB server phải chạy cùng máy với ARTEMIS; màn hình trực tiếp không hỗ trợ ADB server từ xa.
+- Khi mở qua HTTP thường bằng địa chỉ LAN, trình duyệt chuyển từ WebCodecs sang Media Source Extensions, độ trễ cao hơn một chút. Chưa thử trên Safari iOS.
 
 #### Mở ứng dụng và cấu hình
 

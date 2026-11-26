@@ -196,7 +196,6 @@ async function attachSession(sessionId) {
 
 function initDeviceStream(session) {
   const cuttlefishFrame = document.getElementById("cuttlefishFrame");
-  const streamImg = document.getElementById("deviceStreamImg");
   const streamPlaceholder = document.getElementById("streamPlaceholder");
 
   if (streamPlaceholder) streamPlaceholder.classList.add("hidden");
@@ -204,15 +203,11 @@ function initDeviceStream(session) {
   // Load interactive Cuttlefish WebRTC interface directly into the phone frame
   if (cuttlefishFrame) {
     cuttlefishFrame.classList.remove("hidden");
-    if (streamImg) streamImg.classList.add("hidden");
     
     // Use forwarded port 9445 if accessed via 9443, or relative proxy path
     cuttlefishFrame.src = window.location.port === "9443" 
       ? "https://localhost:9445/" 
       : `${session.cuttlefish_webrtc_url}`;
-  } else if (streamImg) {
-    streamImg.classList.remove("hidden");
-    streamImg.src = `${session.artemis_api_url}api/stream/device-live`;
   }
 }
 

@@ -74,6 +74,9 @@
   object-fit: contain; background: #080b10;
 }
 .workspace-page.ws-three-columns .ws-device-stage p { padding: 16px; color: #94a3b8; font-size: 12px; }
+.workspace-page.ws-three-columns .ws-device-stage>.deviceLive {
+  justify-self: stretch; align-self: stretch; height: 100%; max-height: 68dvh; min-height: 0;
+}
 .workspace-page.ws-three-columns .ws-device-controls {
   display: flex; align-items: center; justify-content: center; flex-wrap: wrap;
   gap: 8px; padding: 12px 10px; min-height: 56px;
