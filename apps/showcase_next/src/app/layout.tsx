@@ -15,5 +15,5 @@ import './angular-tokens.css';
 import './globals.css';
 import './angular-parity.css';
 
-export const metadata: Metadata={title:{default:'AAS',template:'%s · AAS'},description:'AAS Android agent operations console'};
+export const metadata: Metadata={title:{default:'AAS',template:'%s · AAS'},description:'AAS Android agent operations console',icons:{icon:'/app-logo.png',apple:'/app-logo.png'}};
 export default function RootLayout({children}:{children:ReactNode}){return <html lang="en" data-theme="light" suppressHydrationWarning><head><script id="artemis-preferences-bootstrap" dangerouslySetInnerHTML={{__html:UI_PREFERENCES_BOOTSTRAP}}/></head><body><AppProviders><Navigation/>{children}</AppProviders></body></html>}

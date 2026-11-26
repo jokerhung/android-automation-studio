@@ -37,7 +37,7 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, te
   border: 1px solid var(--line); border-radius: 18px;
   box-shadow: 0 2px 8px -1px var(--theme-shadow-soft);
 }
-.nav { display: flex; gap: 3px; }
+.nav { display: flex; align-items: center; gap: 3px; }
 .nav .navLink { height: 30px; padding: 0 14px; gap: 6px; border-radius: 15px; font-size: 13px; font-weight: 600; color: var(--theme-text-secondary); }
 .nav .navLink svg { width: 16px; height: 16px; }
 .nav .navLink.active { color: var(--theme-on-accent); background: var(--accent); box-shadow: 0 2px 8px #1a73e835; }
