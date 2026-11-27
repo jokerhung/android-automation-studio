@@ -128,7 +128,12 @@ def _error(code: str, detail: str, status: int) -> JSONResponse:
 
 @router.get("/api/device-hub-status")
 async def device_hub_status():
-    return JSONResponse({"backend": "hub", **await device_hub.status()}, headers=HEADERS)
+    # The viewer counts let a page explain why one more stream is refused.
+    return JSONResponse(
+        {"backend": "hub", **await device_hub.status(),
+         "viewers": device_hub.viewers, "max_viewers": MAX_VIEWERS},
+        headers=HEADERS,
+    )
 
 
 async def _read_only(path: str, device: str | None) -> Response:

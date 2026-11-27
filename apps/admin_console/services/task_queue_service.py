@@ -717,6 +717,7 @@ class TaskQueueService:
             new_status,
             __import__("datetime").datetime.now(__import__("datetime").UTC),
         )
+        cls._notify_phone_farm("on_session_finished", str(sess_id), new_status)
         try:
             from admin_console.services.email_notification_service import email_notification_service
         except ImportError:
@@ -725,6 +726,18 @@ class TaskQueueService:
             )
         email_notification_service.create_for_session(str(sess_id), new_status)
         return new_status
+
+    @staticmethod
+    def _notify_phone_farm(event: str, *args: str) -> None:
+        """Tell Phone Farm; its failure must never disturb the task queue."""
+        try:
+            try:
+                from admin_console.services.farm_batch_service import farm_batch_service
+            except ImportError:
+                from apps.admin_console.services.farm_batch_service import farm_batch_service
+            getattr(farm_batch_service, event)(*args)
+        except Exception:
+            logger.exception("[QueueWorker] Phone Farm could not handle %s", event)
 
     @classmethod
     async def _recover_or_fail_recording(cls, sess_id: Any) -> None:
@@ -1272,6 +1285,9 @@ class TaskQueueService:
     @classmethod
     def _stop_all_tasks(cls) -> bool:
         """Terminate all active device owners and clear pending queue submissions."""
+        # 0. First, so that a running batch cannot start its next device.
+        cls._notify_phone_farm("on_stop_all")
+
         # 1. Cancel local queue reservations
         for item in state.queue_items:
             if isinstance(item, dict) and item.get("status") != "running":

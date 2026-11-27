@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bodyRatio } from '@/features/device-live/frame';
-import HubViewer, { HIDDEN_DISCONNECT_MS } from '@/features/device-live/HubViewer';
+import HubViewer, { HIDDEN_DISCONNECT_MS, VIEWER_LIMIT_CHECK_MS } from '@/features/device-live/HubViewer';
 import { createWheelDrag, isBrowserKey, WHEEL_IDLE_MS } from '@/features/device-live/input';
 
 const hub = vi.hoisted(() => ({
@@ -69,6 +69,29 @@ describe('HubViewer', () => {
     expect(hub.providers[0]).not.toHaveProperty('token');
     fireEvent.click(screen.getByRole('button', { name: 'Home' }));
     expect(hub.client.pressButton).toHaveBeenCalledWith('home');
+  });
+
+  it('says why a screen stays empty when the server has no viewer slot left', async () => {
+    vi.useFakeTimers();
+    hub.client = makeClient('connecting');
+    hub.status = { backend: 'hub', state: 'ready', viewers: 12, max_viewers: 12 };
+    await mount(<HubViewer serial="abc" viewOnly />);
+    expect(screen.queryByText('too_many_viewers')).toBeNull();
+    await act(async () => { await vi.advanceTimersByTimeAsync(VIEWER_LIMIT_CHECK_MS); });
+    expect(screen.getByText('too_many_viewers')).toBeInTheDocument();
+    const attempts = hub.providers.length;
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Retry' })); });
+    expect(hub.providers.length).toBeGreaterThan(attempts);
+  });
+
+  it('keeps showing "connecting" while viewer slots are free', async () => {
+    vi.useFakeTimers();
+    hub.client = makeClient('connecting');
+    hub.status = { backend: 'hub', state: 'ready', viewers: 3, max_viewers: 12 };
+    await mount(<HubViewer serial="abc" viewOnly />);
+    await act(async () => { await vi.advanceTimersByTimeAsync(VIEWER_LIMIT_CHECK_MS * 2); });
+    expect(screen.queryByText('too_many_viewers')).toBeNull();
+    expect(screen.getByRole('status')).toHaveTextContent('Connecting');
   });
 
   it('view only uses the input-less route and attaches no input handlers', async () => {

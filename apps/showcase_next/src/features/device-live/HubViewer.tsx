@@ -35,7 +35,13 @@ export type DeviceLiveProps = {
   language?: 'en' | 'vi';
 };
 
-type HubStatus = { backend: string; state: string; error_code?: string | null; detail?: string | null };
+type HubStatus = {
+  backend: string; state: string; error_code?: string | null; detail?: string | null;
+  viewers?: number; max_viewers?: number;
+};
+
+/** How often a screen still without video asks whether the server is full. */
+export const VIEWER_LIMIT_CHECK_MS = 4_000;
 
 /** A hidden tab disconnects after this long, so the phone stops encoding. */
 export const HIDDEN_DISCONNECT_MS = 30_000;
@@ -105,6 +111,19 @@ function Surface({ props, onRetry }: { props: DeviceLiveProps; onRetry: () => vo
       if (!controller.signal.aborted) setHubError(value?.detail ?? null);
     });
     return () => controller.abort();
+  }, [status]);
+
+  // The device client retries a refused socket silently, so ask why nothing arrives.
+  const [full, setFull] = useState(false);
+  useEffect(() => {
+    if (status === 'streaming') { setFull(false); return; }
+    const controller = new AbortController();
+    const timer = window.setInterval(() => {
+      void fetchHubStatus(controller.signal).then(value => {
+        if (!controller.signal.aborted) setFull((value?.viewers ?? 0) >= (value?.max_viewers ?? Infinity));
+      });
+    }, VIEWER_LIMIT_CHECK_MS);
+    return () => { controller.abort(); window.clearInterval(timer); };
   }, [status]);
 
   const [framed, toggleFrame] = useFramePreference();
@@ -219,9 +238,16 @@ function Surface({ props, onRetry }: { props: DeviceLiveProps; onRetry: () => vo
             <div className="deviceLiveScreen" inert={locked}>
               <DeviceScreen client={screenClient} />
             </div>
-            {loading && <p className="deviceLiveOverlay" role="status">{text.connecting}</p>}
+            {loading && !full && <p className="deviceLiveOverlay" role="status">{text.connecting}</p>}
+            {full && status !== 'streaming' && (
+              <div className="deviceLiveOverlay" role="alert">
+                <p>{text.tooMany}</p>
+                <code>too_many_viewers</code>
+                <button type="button" onClick={onRetry}>{text.retry}</button>
+              </div>
+            )}
             {status === 'reconnecting' && <p className="deviceLiveBadge" role="status">{text.reconnecting}</p>}
-            {status === 'error' && (
+            {status === 'error' && !full && (
               <div className="deviceLiveOverlay" role="alert">
                 <p>{hubError ?? client.error ?? text.failed}</p>
                 <button type="button" onClick={onRetry}>{text.retry}</button>

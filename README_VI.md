@@ -200,6 +200,17 @@ bash start.sh --port 8010 --no-open
 - **ADB:** ADB server phải chạy cùng máy với ARTEMIS; màn hình trực tiếp không hỗ trợ ADB server từ xa.
 - Khi mở qua HTTP thường bằng địa chỉ LAN, trình duyệt chuyển từ WebCodecs sang Media Source Extensions, độ trễ cao hơn một chút. Chưa thử trên Safari iOS.
 
+#### Phone Farm
+
+`/phone-farm/` chạy một prompt kiểm thử trên nhiều thiết bị Android nối qua ADB. Tính năng dành cho kiểm thử phần mềm, không phải để tạo tương tác tự động trên mạng xã hội.
+
+- **Lưới:** thiết bị chia theo trang, mặc định 6 máy mỗi trang (1–12, trình duyệt ghi nhớ). Chỉ trang đang xem mới phát hình, ở chế độ chỉ xem. Có thể ẩn màn hình; tác vụ vẫn chạy. Mọi người xem của server dùng chung giới hạn 12 màn hình trực tiếp.
+- **Chạy:** chọn thiết bị (lựa chọn giữ nguyên khi chuyển trang), nhập prompt, chọn Flash hoặc Pro và số máy chạy **cùng lúc** (mặc định 2, tối đa 20), bấm **RUN** rồi xác nhận. Mỗi máy được chọn chạy prompt một lần; máy đang chờ không giữ chỗ gì cho đến lượt. Mỗi lúc chỉ có một đợt, tối đa 50 máy.
+- **Kết quả:** trạng thái chạy và kết quả kiểm thử tách riêng. **Xong** chỉ có nghĩa tác vụ chạy hết. **Đạt** yêu cầu Pro với mọi mục kiểm tra đều đạt; **Không đạt** là có mục kiểm tra sai hoặc chạy lỗi; mọi trường hợp còn lại, gồm mọi tác vụ Flash đã xong, là **Chưa kiểm chứng** vì kết quả do tác nhân tự báo. Hãy nêu trong prompt khi nào bài test đạt.
+- **Dừng:** **Dừng đợt** chỉ dừng tác vụ của đợt; "stop all" trong Workspace cũng kết thúc đợt. Sau khi server khởi động lại, máy chưa xong hiện **Bị gián đoạn** và không được chạy lại.
+- **Chi phí và quyền truy cập:** chi phí gọi mô hình tăng theo số máy, và prompt tác động lên mọi máy đã chọn, nên hãy dùng máy và tài khoản test. Ai mở được console đều tạo được đợt chạy; xem mục **Quyền truy cập** ở trên.
+- **Thiết bị qua mạng** thêm bằng `adb connect` bị quên khi ADB server khởi động lại; cần kết nối lại.
+
 #### Mở ứng dụng và cấu hình
 
 Các script khởi động mặc định dùng **[http://localhost:8009/](http://localhost:8009/)**. Các lệnh CLI quản lý vòng đời chạy trực tiếp có thể dùng giá trị mặc định khác, vì vậy hãy chỉ định rõ `--port 8009`.

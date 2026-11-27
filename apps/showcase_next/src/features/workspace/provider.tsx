@@ -13,6 +13,8 @@ const STATUS_POLL_MS=2_000;
 const SESSIONS_POLL_MS=6_000;
 const IDLE_POLL_MS=30_000;
 const RECONCILE_DELAY_MS=100;
+// Reloading the session list is expensive for the server, and running tasks send many events a second.
+export const RECONCILE_MIN_GAP_MS=2_000;
 export const STREAM_STALE_MS=30_000;
 const STREAM_BACKOFF_MS=[500,1_000,2_000,5_000,10_000,20_000] as const;
 const STREAM_EVENTS=['info','keep-alive','llm_stream','llm_stream_reset','trace_recorded','step_recorded','step_updated','background_tasks_updated','task_paused','task_resumed','llm_retrying','startup_progress','session_started','session_ended','recording_ready','recording_failed','checker_event'] as const;
@@ -53,14 +55,20 @@ export function WorkspaceProvider({children}:{children:ReactNode}){
   const dispatchSelectedEvents=(events:readonly ReturnType<typeof toWorkspaceStreamEvent>[])=>{const current=stateRef.current;const selected=eventsForSelectedSession(events,current.selectedSessionId);if(current.selectedSessionId&&selected.length)dispatch({type:'streamEventsReceived',sessionId:current.selectedSessionId,generation:current.selectionGeneration,events:selected});};
   const accumulator=new StreamChunkAccumulator(dispatchSelectedEvents);
   let reconcileTimer:number|undefined;
+  let reconciling=false;let reconcileAgain=false;let lastReconcileAt=Number.NEGATIVE_INFINITY;
+  // One reload at a time, spaced out. Events arriving meanwhile share one later reload,
+  // so the last of them is still reflected.
   const reconcile=()=>{
    attempt=0;if(document.hidden)return;
+   if(reconciling){reconcileAgain=true;return;}
    if(reconcileTimer!==undefined)return;
+   const wait=Math.max(RECONCILE_DELAY_MS,lastReconcileAt+RECONCILE_MIN_GAP_MS-Date.now());
    reconcileTimer=window.setTimeout(()=>{
     reconcileTimer=undefined;
     if(disposed||document.hidden)return;
-    void refresh();
-   },RECONCILE_DELAY_MS);
+    reconciling=true;lastReconcileAt=Date.now();
+    void refresh().finally(()=>{reconciling=false;if(reconcileAgain&&!disposed){reconcileAgain=false;reconcile();}});
+   },wait);
   };
   const onEvent=(event:Event)=>{if(disposed)return;lastActivity=Date.now();const message=event as MessageEvent<string>;const type=message.type||'message';if(type==='keep-alive'||type==='info')return;let data:Record<string,unknown>;try{const parsed=JSON.parse(message.data);data=typeof parsed==='object'&&parsed!==null?parsed as Record<string,unknown>:{raw:message.data};}catch{data={raw:message.data};}if(type==='llm_stream'){accumulator.push(data);return;}accumulator.beforeNonStream(type,data);dispatchSelectedEvents([toWorkspaceStreamEvent(type,data)]);reconcile();};
   const closeSource=()=>{if(source){source.onopen=null;source.onerror=null;source.onmessage=null;source.close();source=null;}};

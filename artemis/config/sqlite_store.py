@@ -11,6 +11,7 @@ import json
 import os
 from pathlib import Path
 import sqlite3
+import time
 
 from dotenv import dotenv_values
 from artemis.config.paths import get_config_path, get_data_engine_db_path, get_env_file
@@ -36,6 +37,10 @@ MODEL_ENV_KEYS = tuple(dict.fromkeys(key for keys in PROVIDER_KEYS.values() for 
 )
 
 
+OPEN_ATTEMPTS = 5
+OPEN_RETRY_SECONDS = 0.1
+
+
 class SettingsStore:
     def __init__(self, db_path: Path | None = None):
         self.path = (
@@ -44,9 +49,7 @@ class SettingsStore:
             else Path(os.environ.get("DATA_ENGINE_DB_PATH") or get_data_engine_db_path())
         )
 
-    @contextmanager
-    def connection(self):
-        self.path.parent.mkdir(parents=True, exist_ok=True)
+    def _open(self) -> sqlite3.Connection:
         conn = sqlite3.connect(self.path, timeout=10)
         try:
             conn.execute("PRAGMA busy_timeout=10000")
@@ -54,6 +57,26 @@ class SettingsStore:
             conn.execute("""CREATE TABLE IF NOT EXISTS application_settings (
                 name TEXT PRIMARY KEY, payload TEXT NOT NULL, version INTEGER NOT NULL
             )""")
+        except BaseException:
+            conn.close()
+            raise
+        return conn
+
+    @contextmanager
+    def connection(self):
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        # With several task processes starting at once, opening was seen to fail
+        # with "disk I/O error", ending the task. Nothing has been written yet,
+        # so opening again is safe; a lasting fault still surfaces.
+        for attempt in range(1, OPEN_ATTEMPTS + 1):
+            try:
+                conn = self._open()
+                break
+            except sqlite3.OperationalError:
+                if attempt == OPEN_ATTEMPTS:
+                    raise
+                time.sleep(OPEN_RETRY_SECONDS * attempt)
+        try:
             yield conn
         finally:
             conn.close()

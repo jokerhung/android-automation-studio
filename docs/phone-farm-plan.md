@@ -1,7 +1,7 @@
 # Plan: tab Phone Farm — chạy một prompt trên nhiều điện thoại
 
-**Trạng thái:** bản nháp, chưa triển khai.
-**Cơ sở:** đọc mã trên nhánh `feat/expo-device-hub-live-view` (commit `67fe770`). Chưa chạy thử nhiều tác vụ trên nhiều máy thật.
+**Trạng thái:** **hoàn thành** theo phạm vi đã chỉnh ngày 27/11/2026. P1–P3 đã làm xong; P4 theo phạm vi người dùng chốt lại (đo đến 5 thiết bị và một bài thử nhanh, mục 6, P4). P5 là phần làm sau, chưa làm.
+**Cơ sở:** plan viết trên commit `67fe770`; triển khai trên nhánh `feat/expo-device-hub-live-view` sau commit `d1e50fd`.
 
 ## 1. Mục tiêu và phạm vi
 
@@ -272,20 +272,92 @@ Trên một máy redroid, mở ứng dụng bằng `manage_app` có lúc quá th
 
 Bảng, repository, `farm_batch_service`, router, schema, móc trạng thái cuối, đăng ký vòng lặp trong lifespan, xử lý "Stop all".
 
+**Đã làm.** `farm_repository.py`, `farm_verdict.py`, `farm_batch_service.py`, `schemas/farm_schema.py`, `routers/farm.py`; hai bảng trong `storage.py`, kèm chỉ mục duy nhất để cả database chỉ có một đợt đang chạy; móc `_notify_phone_farm` trong `task_queue_service.py` (lỗi của Phone Farm không ảnh hưởng hàng đợi).
+
+Khác hoặc bổ sung so với thiết kế:
+
+- Sau khi `admit_tasks` trả về, nếu đợt không còn `running` (vừa bị "Stop all") thì dừng ngay phiên vừa nhận.
+- ADB trả danh sách **rỗng** (ví dụ đang khởi động lại) thì chờ, không đánh `rejected` hàng loạt.
+- **Khi server đang tắt**, kết quả lỗi hoặc huỷ không được ghi và vòng lặp không đối chiếu. Chạy thật cho thấy nếu không làm vậy, máy bị tắt giữa chừng thành `failed` / "Không đạt" thay vì `interrupted`. Tác vụ thật sự hoàn thành trong lúc tắt vẫn được ghi.
+- Mục `failed` luôn có lý do, lấy từ cuối log: lời giải thích của tác nhân, hoặc dòng ngoại lệ khi tiến trình chết.
+
 ### P2 — Tab Phone Farm: lưới và phân trang
 
 Route `app/phone-farm/page.tsx`, `features/phone-farm/`, mục điều hướng, `_NEXT_ROUTES` trong `server.py`, văn bản hai ngôn ngữ, chọn máy, số máy mỗi trang, ô xem.
+
+**Đã làm** đủ mục 3. "Hiện màn hình" có cả công tắc chung và công tắc từng ô. Thiết bị thuộc đợt gần nhất mà đã mất kết nối vẫn giữ ô để xem kết quả. Về `too_many_viewers`: thư viện xem hình tự thử lại **âm thầm** khi bị từ chối, nên `/api/device-hub-status` trả thêm `viewers` và `max_viewers`; ô chưa có hình sau 4 giây mà server đã đủ luồng thì báo lỗi kèm **Thử lại**.
 
 ### P3 — Chạy đợt
 
 Ô prompt, profile, số song song, RUN, hộp xác nhận, tiến độ, Dừng đợt, liên kết Workspace. Cập nhật bằng cách hỏi lại server mỗi 2 giây; chuyển sang sự kiện đẩy nếu cần.
 
+**Đã làm.** Test phát hiện và đã sửa: form có `max` bằng số máy đã chọn, nên với giá trị mặc định 2 mà chỉ chọn 1 máy, trình duyệt **âm thầm chặn nút RUN**; form nay dùng `noValidate` và trang tự giới hạn số.
+
+#### Kiểm trên thiết bị thật (27/11/2026)
+
+| Bài | Kết quả |
+|---|---|
+| Qua giao diện: 5 thiết bị, song song 2, prompt chỉ nhìn màn hình | Số tác vụ đồng thời cao nhất đúng 2; tải lại trang vẫn thấy tiến độ; mỗi máy đúng một kết quả; trang không mở kênh điều khiển. 4 máy ảo `completed`; Sony `failed` do tiến trình chết lúc khởi động (xem dưới) |
+| Dừng đợt khi có tác vụ ngoài đợt đang giữ một máy | Đợt thứ hai bị từ chối 409; máy bận ở `waiting` và không có phiên; dừng đợt chỉ huỷ phiên của đợt, tác vụ ngoài đợt vẫn chạy |
+| `/api/stop?all=true` giữa đợt | Đợt `cancelled`; 20 giây sau không có gì chạy hay chờ; máy đang chờ không hề được khởi chạy |
+| Tắt rồi bật lại server giữa đợt (sau khi sửa) | Cả 3 mục `interrupted`; không chạy lại; không còn tiến trình sót |
+| Pro, assert đúng / assert sai (không điều hướng) | **Đạt** / **Không đạt** (nêu đúng assert sai); khoảng 48 và 37 nghìn token; không còn lỗi client Google |
+| Liên kết Chi tiết, Điều khiển | Mở đúng phiên trong Workspace; mở Remote Phone với đúng máy |
+| 3 tab × 5 màn hình (15 yêu cầu) | Server giữ 12; 3 ô báo `too_many_viewers`; đóng một tab rồi Thử lại thì đủ 5 hình |
+
+**Lỗi `sqlite3.OperationalError: disk I/O error`:** một tiến trình tác vụ chết khi chạy `PRAGMA journal_mode=WAL` trên kho cài đặt (ổ còn 94 GB). **Không tái hiện được** (hơn 270 nghìn lượt mở từ 8 tiến trình trên bản sao nhỏ), nên nguyên nhân chưa rõ. Đã thêm thử lại có giới hạn chỉ ở bước mở kết nối. Không gặp lại trong các bài sau, nhưng đó không phải bằng chứng đã hết lỗi.
+
 ### P4 — Đo tải và tài liệu
 
-- Chạy 2 → 4 → 8 → 10 máy, mỗi mức ít nhất 30 phút; ghi CPU Python, RAM, băng thông, GPU Video Decode, lỗi hạn mức.
-- Đo riêng: chỉ chạy tác vụ; chỉ xem 6 ô; cả hai.
+**Phạm vi đã chỉnh (27/11/2026, theo quyết định của người dùng):** **bỏ** bài đo với nhiều máy hơn (8 và 10) và bài chạy tác vụ AI liên tục (30 phút mỗi mức). Thay bằng **một bài thử nhanh trên 5 máy với tác vụ đơn giản** (mở Google Maps bản web, tìm quán cà phê gần đây). Phạm vi cũ là 2 → 4 → 8 → 10 máy, mỗi mức ít nhất 30 phút.
+
+- Bài thử nhanh 5 máy.
+- Ghi số đo tải đã thu được (CPU, RAM, băng thông, lỗi hạn mức).
 - Từ số đo, chốt mặc định và ngưỡng cảnh báo song song; quyết định có làm mức chất lượng thấp không.
 - Cập nhật `README.md` và `README_VI.md` cùng lúc.
+
+#### Bài thử nhanh: 5 máy chạy cùng lúc, Google Maps bản web
+
+Qua giao diện Phone Farm: chọn cả 5 thiết bị (4 máy ảo LDPlayer, 1 điện thoại Sony), song song 5, Flash. Prompt: mở Google Maps bản web, tìm "quán cà phê gần đây", không đăng nhập, không cấp quyền vị trí, không đặt chỗ hay đánh giá. Script đặt giới hạn 8,5 phút rồi bấm **Dừng đợt**.
+
+| Kết quả | |
+|---|---|
+| Số tác vụ cùng chạy | Cao nhất **5**; khởi chạy cách nhau khoảng 3 giây; trang không có lỗi |
+| Hoàn thành | **4/5** `completed` (kể cả Sony), xong sau khoảng 110, 210, 330 và 490 giây |
+| Chưa xong | `emulator-5558` bị dừng ở giới hạn thời gian; lúc đó đã tới trang kết quả (đang ở chế độ bản đồ) nhưng chưa báo cáo. Dừng đợt hoạt động đúng |
+| Đối chiếu | Tên quán trong báo cáo của các máy ảo `completed` khớp màn hình thật. Một máy ghi sai số nhà ("E6", màn hình ghi "E8"). Màn hình Sony không chụp |
+| Kết quả kiểm thử | Cả 5 "Chưa kiểm chứng" (Flash tự báo cáo) |
+| Lỗi 429, mất thiết bị, `disk I/O error` | Không gặp |
+| Chi phí | 363 lượt gọi mô hình, khoảng **2,97 triệu token** (Sony khoảng 249 nghìn; máy ảo 452–833 nghìn). Thao tác trên trình duyệt web trong máy ảo tốn nhiều bước (29–47 lượt công cụ; Sony 15) |
+
+Kết quả tìm kiếm "gần đây" dựa trên vị trí Google tự ước đoán, vì quyền vị trí không được cấp theo prompt.
+
+#### Số đo tải (27/11/2026)
+
+Cấu hình: PC Ryzen 5 5600GE, 32 GB, chạy cả server, 4 máy ảo LDPlayer **và** trình duyệt đo (Chrome headless). Mở qua IP LAN (đường MSE). Khi chỉ xem, 4 máy ảo được cuộn Cài đặt liên tục để có hình chuyển động; Sony chỉ được xem. CPU tính theo **% một luồng**, riêng "PC" là % toàn bộ 12 luồng. RAM trong bảng là mức cao nhất.
+
+| Bài | Thời gian | Server CPU / RAM | Hub CPU / RAM | Trình duyệt CPU / RAM | Máy ảo CPU | PC CPU | Video |
+|---|---|---|---|---|---|---|---|
+| Xem 2 ô | 3,8 phút | 9% / 225 MB | 3% / 102 MB | 71% / 1,2 GB | 301% | 41% | 7,6 Mbps |
+| Xem 4 ô | 3,9 phút | 17% / 118 MB | 6% / 79 MB | 121% / 1,4 GB | 645% | 81% | 9,7 Mbps |
+| Xem 5 ô | **30,4 phút** | 19% / 195 MB | 7% / 143 MB | 132% / 1,5 GB | 661% | 85% | 9,3 Mbps |
+| 4 tác vụ + xem 5 ô, **trước khi sửa** | 5,0 phút | **195% (đỉnh 267%)** / 252 MB | 3% | 62% | 209% | 54% | 0,8 Mbps |
+| 4 tác vụ + xem 5 ô, sau khi sửa | 2,5 phút | 105% (đỉnh 109%) / 220 MB | 5% / 113 MB | 60% / 1,4 GB | 217% | 48% | 1,0 Mbps |
+
+- **Bài 30 phút:** cả 5 ô ở trạng thái `streaming` trong 183/183 lần lấy mẫu; không ô nào đứng quá một khoảng lấy mẫu (10 giây). RAM server, hub, trình duyệt không tăng đáng kể.
+- **Chỉ chạy tác vụ** (không mở trang): lấy từ P0 lượt 3, 4 tác vụ Flash: server trung bình 16%, tiến trình tác vụ khoảng 260 MB mỗi cái. Bài đó không đo CPU toàn PC.
+- Sau khi sửa: 103 lượt gọi mô hình, khoảng 668 nghìn token, **không có 429**. Tiến trình tác vụ đỉnh 1,0 GB.
+- **GPU Video Decode luôn 0%:** Chrome headless không dùng bộ giải mã phần cứng, nên **chưa đo được** phần này cho trình duyệt thật.
+
+**Lỗi tải tìm được và đã sửa.** `WorkspaceProvider` (dùng ở mọi trang console, có từ trước Phone Farm) tải lại `/api/status` và `/api/sessions` (khoảng 475 KB, 0,8 giây xử lý) sau **mỗi** sự kiện trực tiếp, không chờ lần trước. Nhiều tác vụ song song làm yêu cầu chồng nhau: server dùng 2 nhân, 136 luồng, một API chờ 62 giây. Nay mỗi tab chỉ có một lần tải đang chạy, cách nhau ít nhất 2 giây; sự kiện đến trong lúc đó được gộp vào một lần tải sau. Sau khi sửa trang gọi `/api/sessions` khoảng 2,7 giây một lần. **Còn lại:** server vẫn dùng khoảng một nhân khi vừa chạy 4 tác vụ vừa mở trang; mỗi tab console mở thêm cũng tải riêng, chưa đo nhiều tab trong lúc chạy.
+
+**Quyết định từ số đo:**
+
+- Mặc định **6 máy mỗi trang** và **song song 2**; giữ cảnh báo **trên 4**: 5 tác vụ đồng thời mới chạy trong một bài ngắn, chưa chạy dài.
+- **Chưa làm mức chất lượng thấp cho lưới.** Phía Artemis còn nhẹ khi xem 5 ô (server 19%, hub 7%, khoảng 9 Mbps). Điểm nghẽn đo được là **máy ảo chạy trên cùng PC** (trung bình 85% toàn PC với 4 máy ảo có hình chuyển động). Hạ chất lượng có thể giảm một phần tải mã hoá trong máy ảo nhưng **chưa đo**. Xem lại khi có 8–12 điện thoại thật hoặc muốn chạy thêm máy ảo.
+- Trên PC này **không nên chạy hơn 4 máy ảo** cùng Artemis: RAM đã khoảng 23–24/32 GB và CPU gần đầy khi hình chuyển động.
+
+**Ngoài phạm vi sau khi chỉnh, chưa đo:** mức 8 và 10 máy; chạy tác vụ AI liên tục (hai bài xem 30 phút ở 2 và 4 ô đang chạy dở cũng đã dừng). **Chưa kiểm:** 4 điện thoại thật; GPU decode trên trình duyệt thật; ghi video bật/tắt; xem từ một máy khác qua mạng. Phone Farm không công bố hỗ trợ quá **5 thiết bị / 5 tác vụ đồng thời** đã thử.
 
 ### P5 — Mở rộng (làm sau, nếu cần)
 
@@ -313,13 +385,21 @@ Chọn file APK để cài trước khi chạy (`app_path` hiện là đường 
 
 ## 8. Tiêu chí hoàn thành
 
-- Tab Phone Farm chia trang, mặc định 6 máy, đổi được và được nhớ.
-- Nhập prompt, chọn máy, chọn số song song, bấm RUN: số tác vụ cùng chạy không vượt số đã chọn.
-- Mỗi máy được chọn có đúng một kết quả cuối, kèm lý do nếu không chạy được.
-- Dừng đợt không ảnh hưởng tác vụ ngoài đợt.
-- Tải lại trang không mất tiến độ.
-- Đã chạy thật trên số máy được công bố hỗ trợ; chưa đủ máy thì ghi đúng số đã thử.
-- Test, lint, build, giới hạn dung lượng đạt; sáu file theo `AGENTS.md` đã rà trước khi push.
+| Tiêu chí | Kết quả |
+|---|---|
+| Tab Phone Farm chia trang, mặc định 6 máy, đổi được và được nhớ | Đạt (Vitest, Playwright) |
+| Nhập prompt, chọn máy, chọn số song song, RUN; số tác vụ cùng chạy không vượt số đã chọn | Đạt (pytest; chạy thật 5 thiết bị song song 2; đợt 4 máy ảo song song 4) |
+| Mỗi máy được chọn có đúng một kết quả cuối, kèm lý do nếu không chạy được | Đạt (pytest; chạy thật). Lý do cho phiên `failed` được thêm sau khi chạy thật lộ ra thiếu; đã kiểm trên log thật của phiên đó |
+| Dừng đợt không ảnh hưởng tác vụ ngoài đợt | Đạt (pytest; chạy thật) |
+| Tải lại trang không mất tiến độ | Đạt (Playwright; chạy thật) |
+| Chạy thật trên số máy được công bố; chưa đủ máy thì ghi đúng số đã thử | **Đã thử tối đa 5 thiết bị** (4 máy ảo + 1 điện thoại) và **5 tác vụ đồng thời** (bài ngắn). Không công bố hỗ trợ mức cao hơn |
+| Test, lint, build, giới hạn dung lượng; rà sáu file theo `AGENTS.md` | Đạt theo mục 8.1; việc rà trước khi push thực hiện lúc push |
+
+### 8.1 Kiểm tra tự động
+
+- pytest: `tests/unit/admin_console/test_phone_farm.py` bao các trường hợp của mục 7, thêm trường hợp tắt server, lý do lỗi và kết quả kiểm thử; `tests/unit/test_sqlite_open_retry.py`. Đã thử cố ý làm hỏng ba chỗ (bỏ trần song song, bỏ kiểm tra lại sau khi nhận tác vụ, bỏ đối chiếu): test đều báo lỗi.
+- Vitest: `tests/phone-farm.test.tsx`, thêm test giới hạn luồng và test tải lại có giới hạn của `WorkspaceProvider`.
+- Playwright: `tests/acceptance/phone-farm.spec.mjs` với thiết bị giả trong `serve-acceptance.py`, gồm bề ngang 360 px. Chạy bằng Chrome cài sẵn vì máy này thiếu trình duyệt đi kèm Playwright.
 
 ## 9. Rủi ro
 
@@ -334,6 +414,8 @@ Chọn file APK để cài trước khi chạy (`app_path` hiện là đường 
 | Máy tự khoá màn hình giữa đợt | Hiện lý do `rejected`; hướng dẫn bật "Luôn bật màn hình khi sạc" |
 
 ## 10. Câu hỏi còn mở
+
+Bản đã làm dùng cách hiểu và phạm vi ở mục 1; các câu dưới vẫn chờ người dùng trả lời cho bản sau.
 
 1. "Số lượt chạy song song" đang hiểu là số máy chạy cùng lúc. Có cần thêm **số lần lặp** trên mỗi máy không?
 2. Số điện thoại thực tế dự kiến và số máy có sẵn để thử P0, P4?

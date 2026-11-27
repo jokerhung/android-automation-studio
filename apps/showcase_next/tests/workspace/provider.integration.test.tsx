@@ -2,7 +2,7 @@ import { StrictMode, useState } from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppProviders } from '@/app/providers';
-import { useWorkspace } from '@/features/workspace/provider';
+import { RECONCILE_MIN_GAP_MS, useWorkspace } from '@/features/workspace/provider';
 
 class FakeEventSource {
   static instances: FakeEventSource[] = [];
@@ -176,10 +176,43 @@ describe('WorkspaceProvider integration lifecycle', () => {
       source.emit('step_recorded', { session_id: 'selected', step_id: 'first' });
       source.emit('step_updated', { session_id: 'selected', step_id: 'first' });
       source.emit('session_ended', { session_id: 'selected' });
-      await vi.advanceTimersByTimeAsync(100);
+      await vi.advanceTimersByTimeAsync(RECONCILE_MIN_GAP_MS);
     });
     expect(requestCount('/api/status')).toBe(initialStatus + 2);
     expect(requestCount('/api/sessions/selected/steps')).toBe(initialDetails);
+  });
+
+  it('keeps one reload in flight and spaces them while many tasks send events', async () => {
+    render(<AppProviders><Probe /></AppProviders>);
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    const source = FakeEventSource.instances[0]!;
+    await act(async () => { source.onopen?.(new Event('open')); await vi.advanceTimersByTimeAsync(0); });
+    let answers: Array<() => void> = [];
+    vi.mocked(fetch).mockImplementation(input => new Promise<Response>(resolve => {
+      answers.push(() => { void json(String(input) === '/api/status' ? { status: 'running' } : []).then(resolve); });
+    }));
+    const initial = requestCount('/api/sessions');
+    // Ten events a second for 20 s, while the server has not answered yet.
+    for (let i = 0; i < 200; i += 1) {
+      await act(async () => { source.emit('trace_recorded', { session_id: 's', trace_id: String(i) }); await vi.advanceTimersByTimeAsync(100); });
+      if (i === 0) expect(requestCount('/api/sessions') - initial).toBe(1);
+    }
+    expect(requestCount('/api/sessions') - initial).toBe(1);
+
+    // Once it answers, the events received meanwhile cause exactly one more reload.
+    await act(async () => { const pending = answers; answers = []; pending.forEach(answer => answer()); await vi.advanceTimersByTimeAsync(RECONCILE_MIN_GAP_MS); });
+    expect(requestCount('/api/sessions') - initial).toBe(2);
+
+    // With a quick server, a flood still costs at most one reload per gap.
+    vi.mocked(fetch).mockImplementation(input => json(String(input) === '/api/status' ? { status: 'running' } : []));
+    await act(async () => { const pending = answers; answers = []; pending.forEach(answer => answer()); await vi.advanceTimersByTimeAsync(RECONCILE_MIN_GAP_MS); });
+    const quick = requestCount('/api/sessions');
+    for (let i = 0; i < 100; i += 1) {
+      await act(async () => { source.emit('trace_recorded', { session_id: 's', trace_id: `q${i}` }); await vi.advanceTimersByTimeAsync(100); });
+    }
+    const reloads = requestCount('/api/sessions') - quick;
+    expect(reloads).toBeGreaterThanOrEqual(4);
+    expect(reloads).toBeLessThanOrEqual(10_000 / RECONCILE_MIN_GAP_MS + 1);
   });
 
   it('keeps root workspace state when a route child remounts', async () => {

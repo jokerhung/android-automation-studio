@@ -80,6 +80,7 @@ try:
     from admin_console.routers import (
         device_hub,
         email_settings,
+        farm,
         media,
         replay,
         remote,
@@ -94,6 +95,7 @@ try:
     from admin_console.services.device_input_service import is_device_busy
     from admin_console.services.device_text_service import device_text_service
     from admin_console.services.email_notification_service import email_notification_service
+    from admin_console.services.farm_batch_service import farm_batch_service
     from admin_console.services.history_retention_service import history_retention_service
     from admin_console.services.ipc_service import ipc_service
     from admin_console.services.media_service import media_service
@@ -107,6 +109,7 @@ except ImportError:
     from apps.admin_console.routers import (
         device_hub,
         email_settings,
+        farm,
         media,
         replay,
         remote,
@@ -121,6 +124,7 @@ except ImportError:
     from apps.admin_console.services.device_input_service import is_device_busy
     from apps.admin_console.services.device_text_service import device_text_service
     from apps.admin_console.services.email_notification_service import email_notification_service
+    from apps.admin_console.services.farm_batch_service import farm_batch_service
     from apps.admin_console.services.history_retention_service import history_retention_service
     from apps.admin_console.services.ipc_service import ipc_service
     from apps.admin_console.services.model_service import model_service
@@ -196,6 +200,7 @@ async def on_startup():
     await ipc_service.start_server()
     state.worker_task = asyncio.create_task(task_queue_service.queue_worker())
     await scheduler_service.start()
+    await farm_batch_service.start()
     await email_notification_service.start()
     await history_retention_service.start()
 
@@ -204,6 +209,7 @@ async def on_shutdown():
     """Stop services, preserving work that completed during an explicit drain."""
     await history_retention_service.stop()
     await scheduler_service.stop()
+    await farm_batch_service.stop()
     if state.is_draining:
         await task_queue_service.wait_drained()
     state.is_shutting_down = True
@@ -273,6 +279,7 @@ app.include_router(schedules.router)
 app.include_router(email_settings.router)
 app.include_router(replay.router)
 app.include_router(remote.router)
+app.include_router(farm.router)
 app.include_router(device_hub.router)
 app.include_router(system.router)
 try:
@@ -305,6 +312,7 @@ _NEXT_ROUTES = {
     "task-schedule": "task-schedule/index.html",
     "settings": "settings/index.html",
     "remote": "remote/index.html",
+    "phone-farm": "phone-farm/index.html",
     "check": "check/index.html",
 }
 _PROTECTED_UI_PREFIXES = (

@@ -548,6 +548,7 @@ async def test_read_routes_are_filtered_and_never_leak_the_token(tmp_path, monke
         status = (await box.http.get("/api/device-hub-status")).json()
         assert status["backend"] == "hub" and status["state"] == "ready"
         assert TOKEN not in json.dumps(status) and "port" not in status
+        assert status["viewers"] == 0 and status["max_viewers"] == 12
 
 
 @pytest.mark.parametrize(

@@ -20,6 +20,7 @@ ROUTES = {
     "settings": "settings/index.html",
     "check": "check/index.html",
     "remote": "remote/index.html",
+    "phone-farm": "phone-farm/index.html",
 }
 PROTECTED = ("api/", "images/", "videos/", "local_file", "docs", "openapi.json", "redoc")
 VIDEO = b"\x00\x00\x00\x18ftypmp42ARTEMIS-acceptance-video"
@@ -125,6 +126,73 @@ async def device_hub_stream(websocket: WebSocket):
             HUB_MESSAGES.append({"device": websocket.query_params.get("device"), "message": await websocket.receive_json()})
     except WebSocketDisconnect:
         pass
+
+
+@app.websocket("/api/device-hub-view/vendor/serve-emu/ws")
+async def device_hub_view_stream(websocket: WebSocket):
+    await websocket.accept()
+    try:
+        while True:
+            await websocket.receive_text()
+    except WebSocketDisconnect:
+        pass
+
+
+# Phone Farm: eight fake devices and a batch that only changes through the API.
+FARM_DEVICES = [
+    {"serial": f"farm-{i}", "model": f"Farm Phone {i}", "state": "device", "is_busy": False,
+     "active_session_id": None}
+    for i in range(1, 9)
+]
+FARM: dict = {"batch": None, "requests": []}
+
+
+def farm_view(batch: dict) -> dict:
+    counts: dict[str, int] = {}
+    for item in batch["items"]:
+        counts[item["status"]] = counts.get(item["status"], 0) + 1
+    return {**batch, "counts": counts, "verdicts": {}}
+
+
+@app.get("/api/devices", include_in_schema=False)
+async def farm_devices():
+    return JSONResponse({"devices": FARM_DEVICES})
+
+
+@app.get("/api/farm/batches/current", include_in_schema=False)
+async def farm_current():
+    batch = FARM["batch"]
+    return JSONResponse({"batch": farm_view(batch) if batch else None, "server_concurrency_limit": 0})
+
+
+@app.post("/api/farm/batches", include_in_schema=False)
+async def farm_create(request: Request):
+    body = await request.json()
+    FARM["requests"].append(body)
+    items = [
+        {"id": serial, "device_serial": serial, "position": index,
+         "status": "dispatched" if index < body["max_parallel"] else "waiting",
+         "session_id": f"session-{index}", "error": None, "verdict": None, "verdict_detail": None,
+         "started_at": 1 if index < body["max_parallel"] else None}
+        for index, serial in enumerate(body["device_serials"])
+    ]
+    FARM["batch"] = {"id": "farm-batch", "goal": body["goal"], "profile": body["profile"],
+                     "max_parallel": body["max_parallel"], "status": "running", "items": items}
+    return JSONResponse(farm_view(FARM["batch"]), status_code=201)
+
+
+@app.post("/api/farm/batches/farm-batch/stop", include_in_schema=False)
+async def farm_stop():
+    batch = FARM["batch"]
+    batch["status"] = "cancelled"
+    for item in batch["items"]:
+        item["status"] = "cancelled"
+    return JSONResponse(farm_view(batch))
+
+
+@app.get("/__farm_requests", include_in_schema=False)
+async def farm_requests():
+    return JSONResponse({"requests": FARM["requests"]})
 
 
 @app.get("/__hub_messages", include_in_schema=False)

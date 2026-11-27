@@ -1,0 +1,311 @@
+.farmPage {
+  max-width: 1600px;
+  margin: auto;
+  padding: 2rem;
+}
+
+.farmHeader h1 {
+  margin: 0.15rem 0;
+}
+
+.farmHeader p {
+  margin: 0 0 0.75rem;
+  opacity: 0.7;
+  font-size: 0.85rem;
+}
+
+.farmRun,
+.farmBatch,
+.farmTile {
+  border: 1px solid var(--theme-border, var(--line));
+  border-radius: 0.75rem;
+}
+
+.farmRun {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.9rem;
+}
+
+.farmPrompt {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+}
+
+.farmRunRow,
+.farmToolbar,
+.farmPager,
+.farmDialogActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.farmRunRow label,
+.farmToolbar label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+}
+
+.farmPage textarea,
+.farmPage select,
+.farmPage input[type='number'] {
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--theme-input-border, var(--line));
+  border-radius: 0.4rem;
+  background: var(--theme-input-bg, var(--surface));
+  color: var(--theme-input-text, var(--text));
+  font: inherit;
+  color-scheme: inherit;
+}
+
+.farmPage textarea {
+  width: 100%;
+  resize: vertical;
+}
+
+.farmPage input[type='number'] {
+  width: 4.5rem;
+}
+
+.farmPage button {
+  padding: 0.4rem 0.8rem;
+  border: 1px solid var(--theme-input-border, var(--line));
+  border-radius: 0.4rem;
+  background: var(--theme-input-bg, var(--surface));
+  color: var(--theme-input-text, var(--text));
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.farmPage button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.farmPage button.farmRunButton {
+  border-color: #2563eb;
+  background: #2563eb;
+  color: #fff;
+  font-weight: 600;
+}
+
+.farmSelected {
+  margin-left: auto;
+  font-size: 0.85rem;
+}
+
+.farmWarning {
+  margin: 0;
+  color: #b45309;
+  font-size: 0.8rem;
+}
+
+.farmError {
+  margin: 0.75rem 0 0;
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.5rem;
+  background: #7f1d1d;
+  color: #fff;
+  font-size: 0.85rem;
+}
+
+.farmBatch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.75rem;
+  padding: 0.6rem 0.9rem;
+}
+
+.farmBatch > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.75rem;
+  min-width: 0;
+  font-size: 0.85rem;
+}
+
+.farmBatch small {
+  flex-basis: 100%;
+  overflow: hidden;
+  opacity: 0.7;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.farmToolbar {
+  margin: 0.75rem 0;
+}
+
+.farmPageSize {
+  margin-left: auto;
+}
+
+/* Wraps by itself; on a narrow phone it is one column, never wider than the page. */
+.farmGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.farmTile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+  padding: 0.6rem;
+}
+
+.farmTile[data-selected='true'] {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 1px #2563eb;
+}
+
+.farmTileTitle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.farmTileTitle span {
+  display: grid;
+  min-width: 0;
+}
+
+.farmTileTitle strong,
+.farmTileTitle small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.farmTileTitle small {
+  opacity: 0.65;
+  font-size: 0.72rem;
+}
+
+.farmTileScreen {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  height: 26rem;
+  overflow: hidden;
+  border-radius: 0.5rem;
+  background: #000;
+  color: #94a3b8;
+}
+
+.farmTileScreen > p {
+  place-self: center;
+  padding: 0 0.75rem;
+  text-align: center;
+  font-size: 0.8rem;
+}
+
+.farmTileStatus {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.farmChip {
+  padding: 0.1rem 0.55rem;
+  border: 1px solid var(--theme-border, var(--line));
+  border-radius: 999px;
+  font-size: 0.75rem;
+}
+
+.farmChip[data-kind='dispatched'] { border-color: #2563eb; color: #2563eb; }
+.farmChip[data-kind='completed'] { border-color: #64748b; }
+.farmChip[data-kind='failed'],
+.farmChip[data-kind='rejected'],
+.farmChip[data-kind='verdict-failed'] { border-color: #dc2626; color: #dc2626; }
+.farmChip[data-kind='verdict-passed'] { border-color: #15803d; color: #15803d; }
+.farmChip[data-kind='verdict-unverified'],
+.farmChip[data-kind='interrupted'] { border-color: #b45309; color: #b45309; }
+
+.farmTileReason {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.farmTileActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: auto;
+  font-size: 0.8rem;
+}
+
+.farmTileActions label {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-right: auto;
+}
+
+.farmTileActions a {
+  text-decoration: underline;
+}
+
+.farmPager {
+  justify-content: center;
+  margin-top: 1rem;
+  font-size: 0.85rem;
+}
+
+.farmEmpty {
+  padding: 2rem;
+  text-align: center;
+  opacity: 0.7;
+}
+
+.farmConfirmGoal {
+  max-height: 10rem;
+  margin: 0.5rem 0;
+  padding: 0.5rem 0.75rem;
+  overflow: auto;
+  border-left: 3px solid #2563eb;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.farmDialogActions {
+  justify-content: flex-end;
+}
+
+.farmDialogActions button {
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--theme-input-border, var(--line));
+  border-radius: 0.4rem;
+  cursor: pointer;
+}
+
+.farmDialogActions button.farmRunButton {
+  border-color: #2563eb;
+  background: #2563eb;
+  color: #fff;
+}
+
+@media (max-width: 600px) {
+  .farmPage { padding: 1rem 0.75rem; }
+  .farmSelected,
+  .farmPageSize { margin-left: 0; }
+  .farmTileScreen { height: 22rem; }
+}

@@ -200,6 +200,17 @@ bash start.sh --port 8010 --no-open
 - **ADB:** the ADB server must run on the same computer as ARTEMIS; a remote ADB server is not supported for the live screen.
 - Over plain HTTP on a LAN address the browser falls back from WebCodecs to Media Source Extensions, with somewhat higher latency. Safari on iOS has not been tested.
 
+#### Phone Farm
+
+`/phone-farm/` runs one test prompt on several Android devices connected through ADB. It is for testing software, not for generating automated engagement on social networks.
+
+- **Grid:** devices in pages, 6 per page by default (1–12, remembered by the browser). Only the visible page streams, view-only. Screens can be hidden; tasks keep running. All viewers of the server share a limit of 12 live screens.
+- **Run:** select devices (the selection survives page changes), write the prompt, choose Flash or Pro and how many devices run **at the same time** (default 2, at most 20), press **RUN** and confirm. Each selected device runs the prompt once; a waiting device does not reserve anything until its turn. One batch runs at a time, for at most 50 devices.
+- **Results:** the run status and the test verdict are separate. **Done** only means the task ran to the end. **Passed** requires Pro with every check passed; **Not passed** means a failed check or a failed run; everything else, including every finished Flash task, is **Unverified** because the agent reports on itself. State in the prompt when the test passes.
+- **Stop:** **Stop batch** stops only the batch's tasks; the Workspace "stop all" also ends the batch. After a server restart unfinished devices show **Interrupted** and are not restarted.
+- **Cost and access:** model cost grows with the number of devices, and the prompt acts on every selected device, so use test devices and test accounts. Whoever can open the console can start a batch; see **Access** above.
+- **Network devices** added with `adb connect` are forgotten when the ADB server restarts; connect them again.
+
 #### Open the application and configure it
 
 The startup scripts default to **[http://localhost:8009/](http://localhost:8009/)**. Direct CLI lifecycle commands may have a different default, so specify `--port 8009` explicitly.

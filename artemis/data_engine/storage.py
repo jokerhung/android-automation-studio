@@ -227,6 +227,27 @@ class StorageManager:
                 CREATE TABLE IF NOT EXISTS task_scheduler_lease (lease_name TEXT PRIMARY KEY, owner TEXT NOT NULL, generation INTEGER NOT NULL, expires_at TEXT NOT NULL, heartbeat_at TEXT NOT NULL);
             """)
 
+            # Phone Farm: one prompt on several devices. The unique index keeps
+            # at most one batch active, also across processes.
+            conn.executescript("""
+                CREATE TABLE IF NOT EXISTS farm_batches (
+                    id TEXT PRIMARY KEY, goal TEXT NOT NULL, profile TEXT NOT NULL,
+                    verification_level TEXT, explorer_mode TEXT, locked_app_package TEXT,
+                    max_parallel INTEGER NOT NULL, status TEXT NOT NULL,
+                    created_at REAL NOT NULL, finished_at REAL
+                );
+                CREATE UNIQUE INDEX IF NOT EXISTS uq_farm_active_batch
+                    ON farm_batches((status IS NOT NULL)) WHERE status IN ('running','stopping');
+                CREATE TABLE IF NOT EXISTS farm_batch_items (
+                    id TEXT PRIMARY KEY, batch_id TEXT NOT NULL, device_serial TEXT NOT NULL,
+                    position INTEGER NOT NULL, status TEXT NOT NULL, session_id TEXT, error TEXT,
+                    verdict TEXT, verdict_detail TEXT, started_at REAL, finished_at REAL,
+                    UNIQUE(batch_id, device_serial),
+                    FOREIGN KEY(batch_id) REFERENCES farm_batches(id)
+                );
+                CREATE INDEX IF NOT EXISTS idx_farm_items_session ON farm_batch_items(session_id);
+            """)
+
             schedule_columns = {
                 row[1] for row in conn.execute("PRAGMA table_info(task_schedules)").fetchall()
             }
