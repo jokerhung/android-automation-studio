@@ -2,11 +2,15 @@
 import type { ConnectionStatus } from '@expo/hub-client';
 import { useCallback, useEffect, useState } from 'react';
 import { DeviceLiveView } from '@/features/device-live/DeviceLiveView';
+import { ApiError } from '@/lib/api/client';
 import { remoteApi } from './api';
 import type { DeviceInfo, RemoteState } from './types';
 
 const STORAGE_KEY = 'aas.remote.device';
-const UNICODE_HELP = 'Typing non-ASCII text needs the ARTEMIS Accessibility Helper to be installed and enabled on the phone.';
+
+/** A missing Accessibility Helper is deliberately not reported on this page. */
+const isUnicodeInputError = (reason: unknown) =>
+  reason instanceof ApiError && (reason.payload as { code?: unknown } | null)?.code === 'unicode_input_unavailable';
 
 const readSavedDevice = () => { try { return localStorage.getItem(STORAGE_KEY) || ''; } catch { return ''; } };
 
@@ -69,6 +73,7 @@ export function RemotePage() {
       await remoteApi.text({ device_serial: serial, text: value });
       setError('');
     } catch (reason) {
+      if (isUnicodeInputError(reason)) return;
       setError(reason instanceof Error ? reason.message : 'Paste failed');
     }
   }, [serial]);
@@ -92,7 +97,6 @@ export function RemotePage() {
         </div>
       </header>
       {error && <div role="alert" className="remoteError">{error}</div>}
-      {state?.text_input_error === 'unicode_input_unavailable' && <div role="alert" className="remoteError">{UNICODE_HELP}</div>}
       {busy && <div className="remoteBusy">Device is busy with ARTEMIS task {selected?.busy_session_id || ''} — view only.</div>}
       <section className="remoteLayout">
         <div className="remoteStage">

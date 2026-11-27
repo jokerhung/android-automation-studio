@@ -124,8 +124,9 @@
       "include_thoughts": true
     }
     // 🎯 Planner Validation: Advisory review of milestone changes.
-    // Defaults to the same lightweight model as the pixel safety net
-    // (gemini-3.5-flash-lite, temperature 0); add "planner_validation": {...} here to override.
+    // Defaults to the same judge as the pixel safety net: gemini-3.5-flash-lite for a
+    // Google setup, otherwise the default model, at temperature 0. Add
+    // "planner_validation": {...} here to override.
   },
 
   // ------------------------------------------------------------------------------

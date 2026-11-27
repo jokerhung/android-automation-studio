@@ -9,6 +9,7 @@ import {
   type ConnectionStatus,
   type DeviceScreenClient,
 } from '@expo/hub-client';
+import { MsePlayer } from 'hub-client-mse-player';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type React from 'react';
 import { apiRequest } from '@/lib/api/client';
@@ -16,6 +17,7 @@ import { DeviceRail } from './DeviceRail';
 import { bodyRatio, saveScreenshot } from './frame';
 import { createWheelDrag, isBrowserKey, wheelPixels } from './input';
 import { liveMessages } from './messages';
+import { applyMseKeyframeFix } from './mse-keyframe-fix';
 import './device-live.css';
 
 export type DeviceLiveProps = {
@@ -37,6 +39,8 @@ type HubStatus = { backend: string; state: string; error_code?: string | null; d
 
 /** A hidden tab disconnects after this long, so the phone stops encoding. */
 export const HIDDEN_DISCONNECT_MS = 30_000;
+
+applyMseKeyframeFix(MsePlayer);
 
 const FRAME_KEY = 'aas.device.frame';
 

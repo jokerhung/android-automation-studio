@@ -71,6 +71,7 @@ from artemis.config import (
     StepSummarizerConfig,
     load_agent_config,
 )
+from artemis.config.settings import settings
 from artemis.context import ArtemisContext
 from artemis.controllers.unified_controller import UnifiedMobileController
 from artemis.data_engine.trace import trace
@@ -284,6 +285,11 @@ class FlashRunner:
         try:
             return get_llm(self.ctx, name="operator")
         except Exception as e:
+            google_key = settings.GOOGLE_API_KEY
+            if not (google_key and google_key.get_secret_value()):
+                # Without a Google key the stand-in cannot work, and its own
+                # error would hide why the configured model failed.
+                raise
             logger.warning(f"Failed to get operator LLM from config, using default: {e}")
 
             return RobustChatModelWrapper(get_google_llm(model_name="gemini-2.5-flash"), self.ctx)

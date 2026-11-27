@@ -386,6 +386,16 @@ Kiểm tra tự động: `pytest` 2634 đạt, 19 lỗi còn lại đều **đã
 
 **Chưa kiểm:** chạy đủ 30 phút; emulator; hai thiết bị cùng lúc; rút và cắm lại USB; máy tính ngủ rồi thức; tác vụ Flash/Pro thật (mới kiểm bằng khoá thiết bị thật); Linux và macOS (gồm `start.sh`/`install.sh` chạy thật; mới kiểm cú pháp và chạy riêng đoạn cài hub bằng Git Bash); chạy trọn `install.ps1`/`install.sh`; IP LAN thật; Safari iOS.
 
+### 7.2 Lỗi sau nghiệm thu: hình đứng qua HTTP LAN (27/11/2026)
+
+**Hiện tượng:** mở trang qua `http://<IP LAN>`, sau khoảng 30 giây hình đứng yên; thiết bị vẫn nhận thao tác. Người dùng gặp khi bấm Home/Back trên LDPlayer. Các lần đo MSE trước đó ngắn hơn 30 giây nên không phát hiện.
+
+**Nguyên nhân:** bộ phát MSE của `@expo/hub-client` 1.14.1 xoá phần đệm cũ hơn 30 giây bằng `SourceBuffer.remove`. Xoá một keyframe thì mọi khung phụ thuộc cũng bị xoá. Luồng scrcpy ở đây chỉ gửi keyframe lúc viewer kết nối, nên cả vùng đệm bị xoá và các khung sau đều bị bỏ (`buffered` rỗng, số khung giải mã đứng yên trong khi gói vẫn đến). Đường WebCodecs không bị.
+
+**Sửa:** `features/device-live/mse-keyframe-fix.ts` thay `pruneBackBuffer`: chỉ xoá đến ngay trước một keyframe mới hơn; chưa có thì gửi `reset-video` để xin. `MsePlayer` không được package export nên dùng alias `hub-client-mse-player` (`next.config.ts`, `vitest.config.ts`). `tests/mse-keyframe-fix.test.ts` chạy trên prototype thật; nâng `@expo/hub-client` thì phải kiểm lại và bỏ bản vá nếu upstream đã sửa.
+
+**Đã kiểm:** Chrome headless qua IP LAN thật, LDPlayer (`emulator-5554`), 140 giây: 38/38 lần đổi màn hình hình theo kịp, đệm được cắt ở khoảng 30, 61, 91 giây. `localhost` (WebCodecs) 12/12. Chưa thử Safari iOS và phiên dài hơn.
+
 ## 8. Rủi ro và quyết định mở
 
 | Rủi ro | Giảm thiểu |

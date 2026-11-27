@@ -77,6 +77,10 @@ def test_scrcpy_recording_locks_each_segment_orientation(tmp_path):
     assert "--capture-orientation=@" in command
     assert "--no-audio" in command
     assert "--no-control" in command
+    assert "--force-adb-forward" in command
+    # An own host port, so two recordings never share scrcpy's default tunnel.
+    ports = [argument for argument in command if argument.startswith("--port=")]
+    assert len(ports) == 1 and 1024 < int(ports[0].split("=")[1]) != 27183
     assert "--no-video" not in command
     assert command[command.index("--record") + 1] == str(output_path)
 

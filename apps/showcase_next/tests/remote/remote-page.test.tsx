@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RemotePage } from '@/features/remote/remote-page';
+import { ApiError } from '@/lib/api/client';
 
 const api = vi.hoisted(() => ({ devices: vi.fn(), state: vi.fn(), text: vi.fn() }));
 vi.mock('@/features/remote/api', () => ({ remoteApi: api }));
@@ -58,11 +59,14 @@ describe('Remote Phone page', () => {
     expect(screen.getByRole('button', { name: 'Enable keyboard capture' })).toBeDisabled();
   });
 
-  it('explains why Unicode typing failed', async () => {
+  it('shows no notice when the Unicode helper is missing', async () => {
     api.state.mockResolvedValue({ serial: 'abc', state: 'device', controllable: true, text_input_error: 'unicode_input_unavailable' });
+    api.text.mockRejectedValue(new ApiError(503, 'Accessibility Helper missing', { code: 'unicode_input_unavailable' }, '/api/remote/text'));
     localStorage.setItem('aas.remote.device', 'abc');
     render(<RemotePage />);
     await settle();
-    expect(screen.getByRole('alert')).toHaveTextContent('Accessibility Helper');
+    fireEvent.click(screen.getByTestId('live'));
+    await settle();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

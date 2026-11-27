@@ -219,10 +219,26 @@ class LLMConfig(BaseModel):
                 # Both are cheap, high-frequency judges: the pixel safety net
                 # runs before actions, the planner validator after every
                 # milestone edit. They share one lightweight default.
-                return lightweight_judge_default()
+                return self._judge_default()
             elif item == "output_analyzer":
                 return self.log_analyzer
         return val
+
+    def _judge_default(self) -> LLMWithFallback:
+        """The Gemini lightweight judge for Gemini setups; otherwise the configured
+        general-purpose model at temperature 0, which needs no Google key."""
+        # Imported here: the artemis.llm package imports this module back.
+        from artemis.llm.google import is_google_provider
+
+        if is_google_provider(self.summarizer.provider):
+            return lightweight_judge_default()
+        base = self.summarizer
+        return base.model_copy(
+            update={
+                "temperature": 0.0,
+                "fallback": base.fallback.model_copy(update={"temperature": 0.0}),
+            }
+        )
 
     def get_utils(self, item: LLMUtilsNode) -> LLMWithFallback:
         """Retrieve model configuration for a specific utility node."""
@@ -297,6 +313,20 @@ def _expand_default_into_nodes(config_dict: dict) -> dict:
                     node_cfg[k] = {**node_cfg[k], **v}
                 else:
                     node_cfg[k] = v
+        result[node] = node_cfg
+
+    # The two lightweight judges have their own default (see LLMConfig.get_agent);
+    # they only get an entry when the configuration overrides them.
+    for node in ("planner_validation", "validator_pixel_safety_net"):
+        override = nodes_override.get(node)
+        if not override:
+            continue
+        node_cfg = {**default_model_cfg, "temperature": 0.0}
+        for k, v in override.items():
+            if isinstance(v, dict) and isinstance(node_cfg.get(k), dict):
+                node_cfg[k] = {**node_cfg[k], **v}
+            else:
+                node_cfg[k] = v
         result[node] = node_cfg
 
     utils_dict: dict[str, Any] = {}

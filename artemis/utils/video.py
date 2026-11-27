@@ -27,6 +27,7 @@ from pathlib import Path
 import platform
 import re
 import shutil
+import socket
 import time
 import subprocess
 from typing import Any
@@ -59,6 +60,12 @@ MAX_VIDEO_SIZE_MB = 500
 MAX_VIDEO_SIZE_BYTES = MAX_VIDEO_SIZE_MB * 1024 * 1024
 
 
+def _free_local_port() -> int:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
+        listener.bind(("127.0.0.1", 0))
+        return int(listener.getsockname()[1])
+
+
 def build_scrcpy_record_command(
     scrcpy_executable: str,
     device_id: str,
@@ -83,6 +90,14 @@ def build_scrcpy_record_command(
         # Keep one video channel to avoid audio/control transport failures.
         "--no-audio",
         "--no-control",
+        # Recordings that start together must not share scrcpy's default host
+        # port 27183: one takes over or removes the other's tunnel. With the
+        # default "adb reverse" tunnel, ADB 37 was also seen to abort on
+        # "disallowed connect to tcp:27183", dropping every device (and
+        # forgetting all "adb connect" ones). Use an own port and a forward
+        # tunnel, where the device never connects back to the host.
+        "--force-adb-forward",
+        f"--port={_free_local_port()}",
         "--record",
         str(output_path),
         "--record-format",

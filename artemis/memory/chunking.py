@@ -40,12 +40,13 @@ import json
 from pathlib import Path
 import re
 import time
+from types import SimpleNamespace
 from typing import Any, Callable
 from uuid import uuid4
 
 from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
 
-from artemis.llm.google import is_google_provider
+from artemis.llm.google import is_gemini_model, is_google_provider
 from artemis.memory.step_memory import JobKey, StepLens, StepMemoryService
 from artemis.memory.transcript import format_session_offset
 from artemis.utils.logger import get_logger
@@ -259,6 +260,52 @@ def _visual_summary_marker() -> str:
     return HISTORY_SUMMARY_PREFIX.strip()
 
 
+def _llm_config(ctx: Any) -> Any:
+    llm_config = getattr(ctx, "llm_config", None) if ctx is not None else None
+    if llm_config is None:
+        from artemis.config.llm import get_default_llm_config
+
+        llm_config = get_default_llm_config()
+    return llm_config
+
+
+def _summarizer_config(ctx: Any) -> Any:
+    return getattr(_llm_config(ctx), "summarizer", None)
+
+
+def _create_capsule_llm(ctx: Any, model_name: str, *, use_fallback: bool = False) -> Any:
+    """The raw model for ``chunking.model``, on a provider that is configured.
+
+    Google is used for a Google summarizer role, and for a Gemini
+    ``chunking.model`` when a Google key exists. Otherwise the capsule runs on
+    the summarizer role's provider (its fallback's for the fallback attempt); a
+    Gemini name, such as the built-in default, is then replaced by that role's
+    own model.
+    """
+    from artemis.config.settings import settings
+    from artemis.services.llm import ModelFactory, _resolve_endpoint, get_google_llm
+
+    llm_config = _llm_config(ctx)
+    summarizer = getattr(llm_config, "summarizer", None)
+    node = getattr(summarizer, "fallback", None) if use_fallback else summarizer
+    provider = getattr(node, "provider", None)
+    google_key = settings.GOOGLE_API_KEY
+    if (
+        not isinstance(provider, str)
+        or is_google_provider(provider)
+        or (is_gemini_model(model_name) and google_key and google_key.get_secret_value())
+    ):
+        return get_google_llm(model_name=model_name, temperature=0.0)
+
+    endpoint = _resolve_endpoint(
+        SimpleNamespace(llm_config=llm_config), "summarizer", use_fallback=use_fallback
+    )
+    changes: dict[str, Any] = {"temperature": 0.0}
+    if not is_gemini_model(model_name):
+        changes["model_name"] = model_name
+    return ModelFactory.get_model(endpoint.model_copy(update=changes))
+
+
 class StepCapsuleLens(StepLens):
     """Chunk-level lens producing bands ①+② in one call.
 
@@ -323,17 +370,13 @@ class StepCapsuleLens(StepLens):
 
     def _get_llm(self):
         if self._llm is None:
-            from artemis.services.llm import get_google_llm
-
-            self._llm = get_google_llm(model_name=self._model_name, temperature=0.0)
+            self._llm = _create_capsule_llm(self._ctx, self._model_name)
         return self._llm
 
     def _get_fallback_llm(self):
         if self._fallback_llm is None and self._fallback_model_name:
-            from artemis.services.llm import get_google_llm
-
-            self._fallback_llm = get_google_llm(
-                model_name=self._fallback_model_name, temperature=0.0
+            self._fallback_llm = _create_capsule_llm(
+                self._ctx, self._fallback_model_name, use_fallback=True
             )
         return self._fallback_llm
 
@@ -953,19 +996,19 @@ class HistoryChunkManager:
         """Fallback model for capsule generation when `chunking.model` is down.
 
         Resolved from the LLM config's summarizer role (which inherits the
-        global default fallback unless overridden). Only same-provider (google)
-        fallbacks apply — the capsule lens rides the raw google model path.
+        global default fallback unless overridden). With a Google summarizer
+        only a Google fallback applies; otherwise the fallback runs on its own
+        configured provider.
         """
         try:
-            llm_cfg = getattr(ctx, "llm_config", None) if ctx is not None else None
-            if llm_cfg is None:
-                from artemis.config.llm import get_default_llm_config
-
-                llm_cfg = get_default_llm_config()
-            fallback = getattr(getattr(llm_cfg, "summarizer", None), "fallback", None)
+            summarizer = _summarizer_config(ctx)
+            fallback = getattr(summarizer, "fallback", None)
             provider = str(getattr(fallback, "provider", "") or "")
             model = getattr(fallback, "model", None)
-            if model and is_google_provider(provider) and model != self._model_name:
+            usable = is_google_provider(provider) or not is_google_provider(
+                getattr(summarizer, "provider", "google")
+            )
+            if model and provider and usable and model != self._model_name:
                 return str(model)
         except Exception as exc:
             logger.debug(f"Capsule fallback model resolution skipped: {exc}", exc_info=True)
