@@ -181,8 +181,12 @@ export function SuiteView({ projectId, suiteId }: { projectId: string; suiteId: 
 
   return (
     <>
-      {crumbs}
-      <header className="tpHead"><h1>{data.suite.name}</h1><span className="tpMuted">{t('tp.caseCount', { count: data.cases.length })}</span></header>
+      <div className="tpTopBar">
+        {crumbs}
+        <span className="tpMuted">{t('tp.caseCount', { count: data.cases.length })}</span>
+      </div>
+      {/* The breadcrumb shows the name; the heading stays for screen readers. */}
+      <h1 className="tpHidden">{data.suite.name}</h1>
       <ErrorBox text={error || devices.error} />
       <ActiveRuns runs={data.activeRuns} onChanged={() => void reload()} />
 

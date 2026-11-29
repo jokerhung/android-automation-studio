@@ -114,17 +114,18 @@ export function ProjectView({ projectId }: { projectId: string }) {
 
   return (
     <>
-      <nav className="tpCrumbs" aria-label={t('tp.breadcrumb')}>
-        <Link href="/test-plan/">{t('tp.title')}</Link><span>/</span><span aria-current="page">{data?.project.name ?? '…'}</span>
-      </nav>
+      <div className="tpTopBar">
+        <nav className="tpCrumbs" aria-label={t('tp.breadcrumb')}>
+          <Link href="/test-plan/">{t('tp.title')}</Link><span>/</span><span aria-current="page">{data?.project.name ?? '…'}</span>
+        </nav>
+        {data && <button type="button" className="tpPrimary" onClick={() => setAdding(true)}>+ {t('tp.addSuite')}</button>}
+      </div>
       <ErrorBox text={error} />
       {data === null && !error && <p role="status">{t('tp.loading')}</p>}
       {data && (
         <>
-          <header className="tpHead">
-            <div><h1>{data.project.name}</h1><p>{data.project.description}</p></div>
-            <button type="button" className="tpPrimary" onClick={() => setAdding(true)}>+ {t('tp.addSuite')}</button>
-          </header>
+          {/* The breadcrumb shows the name; the heading stays for screen readers. */}
+          <h1 className="tpHidden">{data.project.name}</h1>
           <ActiveRuns runs={data.runs} onChanged={() => void reload()} />
           <div className="tpPanel tpScroll">
             {data.suites.length === 0 ? <p className="tpEmpty">{t('tp.noSuites')}</p> : (

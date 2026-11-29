@@ -72,8 +72,12 @@
   margin-bottom: 14px;
 }
 
-.tpHead p { margin: 2px 0 0; color: var(--theme-text-muted); }
 .tpCrumbs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; color: var(--theme-text-muted); }
+
+/* The breadcrumb and the page's main button on one row. */
+.tpTopBar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-bottom: 14px; }
+.tpTopBar .tpCrumbs { min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.tpTopBar > :last-child:not(.tpCrumbs) { margin-left: auto; }
 
 .tpPanel {
   border: 1px solid var(--theme-border);
