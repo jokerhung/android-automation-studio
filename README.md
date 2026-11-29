@@ -6,7 +6,39 @@ Android Automation Studio uses AI to automate tasks on Android phones and emulat
 
 ![Home with the task composer and suggested tasks](docs/assets/screenshots/home.png)
 
+---
+
+## 🧭 Tabs
+
+The bar at the top has one tab per page. Phones show the icons only; tablets and computers show icons and names. Private content and phone screens are blurred in the screenshots.
+
+| Tab | Path | What it is for |
+| --- | --- | --- |
+| **Home** | `/` | Describe a task and run it in Flash or Pro. |
+| **Workspace** | `/workspace/` | Follow a task: logs, plan, notes, usage, history and replay. |
+| **Remote** | `/remote/` | See and control one Android device. [Details](#remote-phone-and-live-view) |
+| **Farm** | `/phone-farm/` | Run one test prompt on several devices. [Details](#farm-phone-farm) |
+| **Tester** | `/test-plan/` | Keep test cases and run them on a phone. [Details](#tester-test-plan) |
+| **Schedule** | `/task-schedule/` | Run saved tasks on a recurring schedule. |
+| **Settings** | `/settings/` | Models, API keys, devices, language and theme. |
+
+### Workspace
+
 ![Three-column Workspace with private session content redacted](docs/assets/screenshots/workspace.png)
+
+### Remote
+
+![Remote tab with a framed emulator screen, the control rail and the device status; the screen content is blurred](docs/assets/screenshots/remote.png)
+
+### Farm
+
+![Farm tab with the prompt box, the toolbar with paging and four emulators with their run status; the prompt and screen contents are blurred](docs/assets/screenshots/farm.png)
+
+### Tester
+
+![Test suite on the Tester tab with run options, progress and the test case table; project names, the package and case contents are blurred](docs/assets/screenshots/tester.png)
+
+### Schedule
 
 ![Task schedules with private names, instructions and recipients redacted](docs/assets/screenshots/task-schedule.png)
 
@@ -34,7 +66,7 @@ See [installation details and release status](docs/installation.md).
 
 ---
 
-## ✨ 8 Superpowers
+## ✨ 10 Superpowers
 
 - 🤖 **Natural-language Android automation** — describe a goal and execute it on an authorized phone or emulator.
 - ⚡ **Flash and Pro modes** — reactive execution for simple tasks, or planning and verification for complex workflows.
@@ -43,6 +75,8 @@ See [installation details and release status](docs/installation.md).
 - 📅 **Recurring task schedules** — interval, daily and weekly runs with timezone selection, previews and history.
 - 🧠 **Configurable AI providers** — choose default/fallback models, API keys or the local OpenAI ACP bridge described below.
 - 📱 **Android device tools** — local/remote ADB, emulator controls, and a Remote Phone page with a real-time H.264 screen and touch control.
+- 🧩 **Phone farm** — run one test prompt on several devices from the **Farm** tab and compare their screens and results.
+- 🧪 **Test case management** — organise projects, suites and cases in the **Tester** tab, run them on a phone and import or export Excel.
 - 🔌 **MCP integration** — expose automation capabilities to compatible AI assistants through the inherited ARTEMIS MCP server.
 
 ---
@@ -200,7 +234,7 @@ bash start.sh --port 8010 --no-open
 - **ADB:** the ADB server must run on the same computer as ARTEMIS; a remote ADB server is not supported for the live screen.
 - Over plain HTTP on a LAN address the browser falls back from WebCodecs to Media Source Extensions, with somewhat higher latency. Safari on iOS has not been tested.
 
-#### Phone Farm
+#### Farm (Phone Farm)
 
 `/phone-farm/` (the **Farm** tab) runs one test prompt on several Android devices connected through ADB. It is for testing software, not for generating automated engagement on social networks.
 
@@ -212,14 +246,15 @@ bash start.sh --port 8010 --no-open
 - **Cost and access:** model cost grows with the number of devices, and the prompt acts on every selected device, so use test devices and test accounts. Whoever can open the console can start a batch; see **Access** above.
 - **Network devices** added with `adb connect` are forgotten when the ADB server restarts; connect them again.
 
-#### Test Plan
+#### Tester (Test Plan)
 
-`/test-plan/` (the **Tester** tab) keeps test cases and runs them on a phone. Projects are shown as cards; each project has test suites, and each suite has test cases with **ID, Step, Expected, Result and Reason**.
+`/test-plan/` (the **Tester** tab) keeps test cases and runs them on a phone. The **List Project** page shows projects as cards; each project has test suites, and each suite has test cases with **ID, Step, Expected, Result and Reason**. The path at the top of a project or suite page leads back.
 
 - **Run:** choose a suite, a phone and **Flash** or **Pro**, then press **RUN** and confirm. Cases run one after another, each as its own task with its own session; the next case starts only after the previous one ended and was judged. Closing the page does not stop the run. Suites on **different** phones run in parallel; one phone and one suite take one run at a time. A case that takes longer than 10 minutes is stopped. If the phone stays disconnected for 30 seconds during a case, the case is stopped as an **Error** and the rest of the run is cancelled.
 - **App under test:** not specified, an installed **package**, or an uploaded **APK** (`.apk` only, up to 500 MB; `.aab`, `.apks`, `.xapk` and split APKs are not supported). An APK is installed once per run with `adb install -r`. ARTEMIS never uninstalls and never downgrades, because both can delete app data; on such a conflict the run fails and runs no case. **Grant permissions when installing** is off by default. Uploaded files are deleted a day after their last use.
 - **Between cases:** **Leave as is** continues from the previous screen. **Force-stop the app** runs `am force-stop` before every case, the first one included; it does not clear data.
 - **Results:** **OK**, **NG** (the app did not do what was expected), **Undetermined** (the case ran but the evidence is not enough) or **Error** (it could not run: device lost or locked, model failure, time limit, installation failure). Missing or contradictory data is never OK. With **Flash** the model judges its own run, so read OK as a self-assessment. With **Pro** the result comes from the checker. Model judgements can be wrong: open the session from a case to check the evidence. Say in **Step** where to start, and make **Expected** something visible on screen.
+- **History:** each run keeps its own copy of the cases with their results. **Latest run** puts the newest results on the cases as they are now; a case edited since then does not show its old result. **History** opens an earlier run as it ran. Deleting a suite or project also deletes its runs.
 - **Excel:** import and export use one `.xlsx` template with a `TestCases` sheet (`ID`, `Step`, `Expected`, `Result`, `Reason`, `Status`); download the blank template from the suite page. Import reads only `ID`, `Step` and `Expected`, previews the changes, offers **Merge** or **Replace all**, and imports nothing if any row is wrong (500 cases per suite, 5 MB). An export can be edited and imported again; it can also export an earlier run as it ran.
 - **Video** is not saved unless you tick **Save video**.
 - **Access, privacy and cost:** access is the same as for **Remote Phone**. With a server listening beyond loopback, anyone who can open the console can run suites and **install APKs on your phones**; set `ARTEMIS_TEST_PLAN_APK_UPLOAD=0` to turn uploads off, and use only trusted networks. Step and Expected are sent to the model, kept in logs and written to exports, so use test accounts. Every case costs one agent run.

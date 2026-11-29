@@ -6,7 +6,39 @@ Android Automation Studio sử dụng AI để tự động hóa tác vụ trên
 
 ![Trang chủ với ô nhập tác vụ và các gợi ý](docs/assets/screenshots/home.png)
 
+---
+
+## 🧭 Các tab
+
+Thanh trên cùng có mỗi trang một tab. Điện thoại chỉ hiện icon; máy tính bảng và máy tính hiện cả icon lẫn tên. Nội dung riêng tư và màn hình điện thoại trong ảnh chụp đã được làm mờ.
+
+| Tab | Đường dẫn | Dùng để làm gì |
+| --- | --- | --- |
+| **Home** | `/` | Mô tả tác vụ rồi chạy bằng Flash hoặc Pro. |
+| **Workspace** | `/workspace/` | Theo dõi tác vụ: log, kế hoạch, ghi chú, mức sử dụng, lịch sử và xem lại. |
+| **Remote** | `/remote/` | Xem và điều khiển một thiết bị Android. [Chi tiết](#remote-phone-và-live-view) |
+| **Farm** | `/phone-farm/` | Chạy một prompt kiểm thử trên nhiều thiết bị. [Chi tiết](#farm-phone-farm) |
+| **Tester** | `/test-plan/` | Lưu test case và chạy chúng trên điện thoại. [Chi tiết](#tester-test-plan) |
+| **Schedule** | `/task-schedule/` | Chạy tác vụ đã lưu theo lịch định kỳ. |
+| **Settings** | `/settings/` | Mô hình, khóa API, thiết bị, ngôn ngữ và giao diện sáng/tối. |
+
+### Workspace
+
 ![Không gian làm việc ba cột với nội dung phiên cá nhân đã được làm mờ](docs/assets/screenshots/workspace.png)
+
+### Remote
+
+![Tab Remote với màn hình máy ảo trong khung điện thoại, thanh nút điều khiển và trạng thái thiết bị; nội dung màn hình đã được làm mờ](docs/assets/screenshots/remote.png)
+
+### Farm
+
+![Tab Farm với ô prompt, thanh công cụ có phân trang và bốn máy ảo kèm trạng thái chạy; prompt và nội dung màn hình đã được làm mờ](docs/assets/screenshots/farm.png)
+
+### Tester
+
+![Test suite trên tab Tester với tuỳ chọn chạy, tiến độ và bảng test case; tên dự án, package và nội dung case đã được làm mờ](docs/assets/screenshots/tester.png)
+
+### Schedule
 
 ![Lịch tác vụ với tên, hướng dẫn và người nhận cá nhân đã được làm mờ](docs/assets/screenshots/task-schedule.png)
 
@@ -34,7 +66,7 @@ Xem [chi tiết cài đặt và tình trạng phát hành](docs/installation.md)
 
 ---
 
-## ✨ 8 tính năng nổi bật
+## ✨ 10 tính năng nổi bật
 
 - 🤖 **Tự động hóa Android bằng ngôn ngữ tự nhiên** — mô tả mục tiêu và thực hiện trên điện thoại hoặc trình giả lập đã được cấp quyền.
 - ⚡ **Chế độ Flash và Pro** — thực hiện trực tiếp các tác vụ đơn giản, hoặc lập kế hoạch và kiểm chứng cho quy trình phức tạp.
@@ -43,6 +75,8 @@ Xem [chi tiết cài đặt và tình trạng phát hành](docs/installation.md)
 - 📅 **Lịch tác vụ định kỳ** — chạy theo khoảng thời gian, hằng ngày hoặc hằng tuần, với lựa chọn múi giờ, xem trước và lịch sử.
 - 🧠 **Tùy chỉnh nhà cung cấp AI** — chọn mô hình mặc định/dự phòng, khóa API hoặc cầu nối OpenAI ACP cục bộ.
 - 📱 **Công cụ thiết bị Android** — ADB cục bộ/từ xa, điều khiển trình giả lập và trang Remote Phone với màn hình H.264 thời gian thực cùng điều khiển cảm ứng.
+- 🧩 **Phone farm** — chạy một prompt kiểm thử trên nhiều thiết bị từ tab **Farm** và so sánh màn hình, kết quả của từng máy.
+- 🧪 **Quản lý test case** — tổ chức dự án, suite và case trong tab **Tester**, chạy chúng trên điện thoại, nhập hoặc xuất Excel.
 - 🔌 **Tích hợp MCP** — cung cấp khả năng tự động hóa cho các trợ lý AI tương thích thông qua máy chủ MCP kế thừa từ ARTEMIS.
 
 ---
@@ -200,7 +234,7 @@ bash start.sh --port 8010 --no-open
 - **ADB:** ADB server phải chạy cùng máy với ARTEMIS; màn hình trực tiếp không hỗ trợ ADB server từ xa.
 - Khi mở qua HTTP thường bằng địa chỉ LAN, trình duyệt chuyển từ WebCodecs sang Media Source Extensions, độ trễ cao hơn một chút. Chưa thử trên Safari iOS.
 
-#### Phone Farm
+#### Farm (Phone Farm)
 
 `/phone-farm/` (tab **Farm**) chạy một prompt kiểm thử trên nhiều thiết bị Android nối qua ADB. Tính năng dành cho kiểm thử phần mềm, không phải để tạo tương tác tự động trên mạng xã hội.
 
@@ -212,14 +246,15 @@ bash start.sh --port 8010 --no-open
 - **Chi phí và quyền truy cập:** chi phí gọi mô hình tăng theo số máy, và prompt tác động lên mọi máy đã chọn, nên hãy dùng máy và tài khoản test. Ai mở được console đều tạo được đợt chạy; xem mục **Quyền truy cập** ở trên.
 - **Thiết bị qua mạng** thêm bằng `adb connect` bị quên khi ADB server khởi động lại; cần kết nối lại.
 
-#### Test Plan
+#### Tester (Test Plan)
 
-`/test-plan/` (tab **Tester**) lưu test case và chạy chúng trên điện thoại. Project hiển thị dạng card; mỗi project có các test suite, mỗi suite có các test case gồm **ID, Step, Expected, Result và Reason**.
+`/test-plan/` (tab **Tester**) lưu test case và chạy chúng trên điện thoại. Trang **List Project** hiển thị project dạng card; mỗi project có các test suite, mỗi suite có các test case gồm **ID, Step, Expected, Result và Reason**. Đường dẫn ở đầu trang project hoặc suite dùng để quay lại.
 
 - **Chạy:** chọn suite, điện thoại và **Flash** hoặc **Pro**, bấm **RUN** rồi xác nhận. Các case chạy lần lượt, mỗi case là một tác vụ và một phiên riêng; case sau chỉ bắt đầu khi case trước đã kết thúc và được chấm. Đóng trang không làm dừng lượt chạy. Các suite trên **những điện thoại khác nhau** chạy song song; mỗi điện thoại và mỗi suite chỉ có một lượt chạy tại một thời điểm. Case chạy quá 10 phút sẽ bị dừng. Nếu điện thoại mất kết nối liên tục 30 giây khi đang chạy một case, case đó bị dừng và ghi **Lỗi**, phần còn lại của lượt chạy bị huỷ.
 - **Ứng dụng được kiểm thử:** không chỉ định, một **package** đã cài, hoặc một file **APK** tải lên (chỉ `.apk`, tối đa 500 MB; chưa hỗ trợ `.aab`, `.apks`, `.xapk` và split APK). APK được cài một lần mỗi lượt bằng `adb install -r`. ARTEMIS không bao giờ tự gỡ hay hạ phiên bản, vì cả hai có thể làm mất dữ liệu ứng dụng; khi gặp xung đột này, lượt chạy báo lỗi và không chạy case nào. Ô **Cấp sẵn quyền khi cài** mặc định tắt. File tải lên bị xoá sau một ngày kể từ lần dùng cuối.
 - **Giữa các case:** **Để nguyên** thì chạy tiếp từ màn hình trước đó. **Tắt hẳn ứng dụng** chạy `am force-stop` trước mỗi case, kể cả case đầu; không xoá dữ liệu.
 - **Kết quả:** **OK**, **NG** (ứng dụng không làm đúng như mong đợi), **Chưa xác định** (case đã chạy nhưng không đủ căn cứ) hoặc **Lỗi** (không chạy được: mất kết nối hoặc máy bị khoá, lỗi mô hình, quá thời gian, cài đặt lỗi). Thiếu dữ liệu hoặc dữ liệu mâu thuẫn thì không bao giờ là OK. Với **Flash**, mô hình tự chấm lượt chạy của mình, nên hãy hiểu OK là tự đánh giá. Với **Pro**, kết quả lấy từ checker. Mô hình có thể chấm sai: mở phiên từ từng case để xem bằng chứng. Hãy ghi rõ điểm bắt đầu trong **Step**, và viết **Expected** là điều nhìn thấy được trên màn hình.
+- **Lịch sử:** mỗi lượt chạy giữ bản sao riêng của các case cùng kết quả. **Lượt mới nhất** gắn kết quả mới nhất vào các case hiện tại; case đã sửa sau đó không hiện kết quả cũ. **Lịch sử** mở một lượt trước đó đúng như lúc chạy. Xoá suite hoặc project cũng xoá các lượt chạy của nó.
 - **Excel:** nhập và xuất dùng chung một mẫu `.xlsx` có sheet `TestCases` (`ID`, `Step`, `Expected`, `Result`, `Reason`, `Status`); tải file mẫu trống trên trang suite. Khi nhập chỉ đọc `ID`, `Step` và `Expected`, có xem trước thay đổi, chọn **Gộp** hoặc **Thay toàn bộ**, và không nhập gì nếu có một dòng lỗi (tối đa 500 case mỗi suite, 5 MB). File xuất ra có thể sửa rồi nhập lại; cũng xuất được một lượt chạy cũ đúng như lúc chạy.
 - **Video** không được lưu, trừ khi tick **Lưu video**.
 - **Quyền truy cập, riêng tư và chi phí:** quyền truy cập giống **Remote Phone**. Khi server lắng nghe ngoài loopback, ai mở được console đều chạy được suite và **cài được APK lên điện thoại của bạn**; đặt `ARTEMIS_TEST_PLAN_APK_UPLOAD=0` để tắt tải lên, và chỉ dùng trong mạng tin cậy. Step và Expected được gửi tới mô hình, lưu trong log và ghi vào file xuất, nên hãy dùng tài khoản kiểm thử. Mỗi case tốn một lần chạy tác nhân.
