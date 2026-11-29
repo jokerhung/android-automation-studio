@@ -1,7 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type SyntheticEvent } from 'react';
-import { Brain, Play, Zap } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type SyntheticEvent } from 'react';
+import { Brain, Play, Square, Zap } from 'lucide-react';
 import { useAppPreferences } from '@/app/providers';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
@@ -11,7 +11,7 @@ import { farmApi } from './api';
 import { FarmTile } from './farm-tile';
 import {
   batchIsActive, clampParallel, DEFAULT_PAGE_SIZE, DEFAULT_PARALLEL, isSelectable, MAX_BATCH_DEVICES,
-  MAX_PARALLEL, PAGE_SIZE_KEY, PAGE_SIZES, pageCount, PARALLEL_WARNING_ABOVE, parsePageSize, tileDevices,
+  MAX_PARALLEL, PAGE_SIZE_KEY, PAGE_SIZES, pageColumns, pageCount, PARALLEL_WARNING_ABOVE, parsePageSize, tileDevices,
 } from './logic';
 import type { FarmBatch, FarmDevice, ItemStatus, NewBatch, VerificationLevel, Verdict } from './types';
 import './phone-farm.css';
@@ -193,8 +193,19 @@ export function PhoneFarmPage() {
             <input type="checkbox" checked={recordVideo} onChange={event => setRecordVideo(event.target.checked)} />
             {t('farm.recordVideo')}
           </label>
-          <span className="farmSelected">{t('farm.selected', { count: chosen.length, total: selectable.length })}</span>
-          <Button variant="ghost" type="submit" className="primary" disabled={!canRun}><Play size={16} />{t('home.runTask')}</Button>
+          {batch && (
+            <section className="farmBatch" aria-label={t('farm.batch')}>
+              <strong>{t(`farm.batchStatus.${batch.status}` as TranslationKey)}</strong>
+              <span role="status">{summary}{verdictSummary ? ` — ${verdictSummary}` : ''}</span>
+              {batch.record_video && <span className="farmVideoNote">{t('farm.batch.video')}</span>}
+            </section>
+          )}
+          {/* One place for Run and Stop. Two keys: the click that stops must never turn into a submit. */}
+          {batch && active
+            ? <Button key="stop" variant="ghost" type="button" className="primary farmStop"
+                disabled={submitting || batch.status === 'stopping'}
+                onClick={() => void act(() => farmApi.stop(batch.id))}><Square size={16} />{t('farm.stop')}</Button>
+            : <Button key="run" variant="ghost" type="submit" className="primary" disabled={!canRun}><Play size={16} />{t('home.runTask')}</Button>}
         </div>
         {parallelNumber > PARALLEL_WARNING_ABOVE && <p className="farmWarning">{t('farm.parallelWarning', { limit: PARALLEL_WARNING_ABOVE })}</p>}
         {serverLimit > 0 && <p className="farmWarning">{t('farm.serverLimit', { limit: serverLimit })}</p>}
@@ -204,22 +215,6 @@ export function PhoneFarmPage() {
       {actionError && <p role="alert" className="farmError">{actionError}</p>}
       {loadError && <p role="alert" className="farmError">{loadError}</p>}
 
-      {batch && (
-        <section className="farmBatch" aria-label={t('farm.batch')}>
-          <div>
-            <strong>{t(`farm.batchStatus.${batch.status}` as TranslationKey)}</strong>
-            <span role="status">{summary}{verdictSummary ? ` — ${verdictSummary}` : ''}</span>
-            <span className="farmVideoNote">{t(batch.record_video ? 'farm.batch.video' : 'farm.batch.noVideo')}</span>
-            <small title={batch.goal}>{batch.goal}</small>
-          </div>
-          {active && (
-            <button type="button" disabled={submitting || batch.status === 'stopping'} onClick={() => void act(() => farmApi.stop(batch.id))}>
-              {t('farm.stop')}
-            </button>
-          )}
-        </section>
-      )}
-
       <div className="farmToolbar">
         <button type="button" onClick={() => select(visible.filter(isSelectable).map(device => device.serial), true)}>{t('farm.selectPage')}</button>
         <button type="button" onClick={() => select(selectable.map(device => device.serial), true)}>{t('farm.selectAll')}</button>
@@ -228,17 +223,26 @@ export function PhoneFarmPage() {
           <input type="checkbox" checked={showScreens} onChange={event => { setShowScreens(event.target.checked); setScreenOverrides(new Map()); }} />
           {t('farm.showAllScreens')}
         </label>
-        <label className="farmPageSize">{t('farm.pageSize')}
-          <select value={pageSize} onChange={event => changePageSize(event.target.value)}>
-            {PAGE_SIZES.map(size => <option key={size} value={size}>{size}</option>)}
-          </select>
-        </label>
+        <span className="farmSelected">{t('farm.selected', { count: chosen.length, total: selectable.length })}</span>
+        {/* Page size and pager wrap together, at the right. */}
+        <div className="farmPaging">
+          <label>{t('farm.pageSize')}
+            <select value={pageSize} onChange={event => changePageSize(event.target.value)}>
+              {PAGE_SIZES.map(size => <option key={size} value={size}>{size}</option>)}
+            </select>
+          </label>
+          <nav className="farmPager" aria-label={t('farm.pages')}>
+            <button type="button" disabled={current === 0} onClick={() => setPage(current - 1)}>‹ <span className="farmPagerWord">{t('farm.previous')}</span></button>
+            <span>{t('farm.pageOf', { page: current + 1, pages })}</span>
+            <button type="button" disabled={current >= pages - 1} onClick={() => setPage(current + 1)}><span className="farmPagerWord">{t('farm.next')}</span> ›</button>
+          </nav>
+        </div>
       </div>
 
       {tiles.length === 0
         ? <p className="farmEmpty">{t('farm.noDevices')}</p>
         : (
-          <ul className="farmGrid">
+          <ul className="farmGrid" style={{ '--farm-columns': pageColumns(pageSize) } as CSSProperties}>
             {visible.map(device => (
               <FarmTile
                 key={device.serial}
@@ -252,12 +256,6 @@ export function PhoneFarmPage() {
             ))}
           </ul>
         )}
-
-      <nav className="farmPager" aria-label={t('farm.pages')}>
-        <button type="button" disabled={current === 0} onClick={() => setPage(current - 1)}>‹ {t('farm.previous')}</button>
-        <span>{t('farm.pageOf', { page: current + 1, pages })}</span>
-        <button type="button" disabled={current >= pages - 1} onClick={() => setPage(current + 1)}>{t('farm.next')} ›</button>
-      </nav>
 
       <Dialog open={confirming !== null} title={t('farm.confirm.title')} onClose={() => setConfirming(null)}>
         {confirming && (

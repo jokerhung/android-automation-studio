@@ -61,7 +61,7 @@ Route mới `/phone-farm/`, thêm vào thanh điều hướng sau **Remote Phone
 
 ### 3.1 Phân trang
 
-- **Máy mỗi trang:** mặc định 6; chọn 1, 2, 4, 6, 8, 9, 12. Trần 12 bằng `MAX_VIEWERS`.
+- **Máy mỗi trang:** mặc định 6; chọn 1, 2, 4, 6, 8, 10 (đều trong trần `MAX_VIEWERS` = 12). Từ 900 px trở lên: 1, 2, 4 máy nằm một hàng; 6, 8, 10 máy chia hai hàng.
 - Lưu lựa chọn ở `localStorage` (`aas.farm.pageSize`); lỗi đọc hoặc giá trị lạ thì dùng 6. Đọc trong effect để tránh lỗi hydration.
 - Thứ tự máy ổn định theo serial, để ô không đổi chỗ sau mỗi lần cập nhật.
 - **Chỉ trang đang xem mở stream.** Đổi trang thì gỡ ô cũ, đóng WebSocket rồi mới mở ô mới.

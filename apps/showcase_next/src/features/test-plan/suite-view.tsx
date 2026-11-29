@@ -131,7 +131,7 @@ export function SuiteView({ projectId, suiteId }: { projectId: string; suiteId: 
 
   const crumbs = (
     <nav className="tpCrumbs" aria-label={t('tp.breadcrumb')}>
-      <Link href="/test-plan/">{t('nav.testPlan')}</Link><span>/</span>
+      <Link href="/test-plan/">{t('tp.title')}</Link><span>/</span>
       <Link href={`/test-plan/?project=${encodeURIComponent(data?.project.id ?? projectId)}`}>{data?.project.name ?? '…'}</Link><span>/</span>
       <span aria-current="page">{data?.suite.name ?? '…'}</span>
     </nav>

@@ -191,7 +191,7 @@ bash start.sh --port 8010 --no-open
 
 #### Remote Phone and Live View
 
-`/remote/` shows and controls one Android device; the **Live** tab in Workspace is view-only and follows the device of the selected session. Video is H.264 from scrcpy through [`expo-device-hub`](https://github.com/expo/expo-device-hub) (MIT), which ARTEMIS starts on demand on loopback only and reaches through a filtering proxy.
+`/remote/` (the **Remote** tab) shows and controls one Android device; the **Live** tab in Workspace is view-only and follows the device of the selected session. Video is H.264 from scrcpy through [`expo-device-hub`](https://github.com/expo/expo-device-hub) (MIT), which ARTEMIS starts on demand on loopback only and reaches through a filtering proxy.
 
 - **Requirements:** Node.js 20.9+ at runtime and the pinned packages in `apps/device_hub`. The start scripts and installers run `npm ci` there, then `node prepare.mjs`, which downloads `scrcpy-server` 4.0 and verifies its published SHA-256. `uv run artemis doctor` reports the state. Without them only the live screen is unavailable.
 - **Controls:** click, press and hold, drag, mouse wheel, and the physical keyboard after enabling keyboard capture. A rail beside the framed phone has Back, Home, Recents, Power, save screenshot (the current frame, at stream resolution), show/hide the phone frame and full screen. While a task owns the device the page is view-only.
@@ -202,19 +202,19 @@ bash start.sh --port 8010 --no-open
 
 #### Phone Farm
 
-`/phone-farm/` runs one test prompt on several Android devices connected through ADB. It is for testing software, not for generating automated engagement on social networks.
+`/phone-farm/` (the **Farm** tab) runs one test prompt on several Android devices connected through ADB. It is for testing software, not for generating automated engagement on social networks.
 
-- **Grid:** devices in pages, 6 per page by default (1–12, remembered by the browser). Only the visible page streams, view-only. Screens can be hidden; tasks keep running. All viewers of the server share a limit of 12 live screens.
+- **Grid:** devices in pages, 6 per page by default (1, 2, 4, 6, 8 or 10, remembered by the browser). On a screen at least 900 px wide, up to 4 devices share one row and 6, 8 or 10 fill two rows. Only the visible page streams, view-only. Screens can be hidden; tasks keep running. All viewers of the server share a limit of 12 live screens.
 - **Run:** select devices (the selection survives page changes), write the prompt, choose Flash or Pro and how many devices run **at the same time** (default 2, at most 20), press **Run task** and confirm. Each selected device runs the prompt once; a waiting device does not reserve anything until its turn. One batch runs at a time, for at most 50 devices.
 - **Video:** farm runs save **no screen video** unless you tick **Save video** (not remembered between visits). Without it the video analysis tool is also off and the replay has no video; saving needs scrcpy and ffmpeg on the server. Tasks started elsewhere keep the server's video setting.
 - **Results:** the run status and the test verdict are separate. **Done** only means the task ran to the end. **Passed** requires Pro with every check passed; **Not passed** means a failed check or a failed run; everything else, including every finished Flash task, is **Unverified** because the agent reports on itself. State in the prompt when the test passes.
-- **Stop:** **Stop batch** stops only the batch's tasks; the Workspace "stop all" also ends the batch. After a server restart unfinished devices show **Interrupted** and are not restarted.
+- **Stop:** while a batch runs, the **Run task** button turns into **Stop batch**, and back when the batch ends. **Stop batch** stops only the batch's tasks; the Workspace "stop all" also ends the batch. After a server restart unfinished devices show **Interrupted** and are not restarted.
 - **Cost and access:** model cost grows with the number of devices, and the prompt acts on every selected device, so use test devices and test accounts. Whoever can open the console can start a batch; see **Access** above.
 - **Network devices** added with `adb connect` are forgotten when the ADB server restarts; connect them again.
 
 #### Test Plan
 
-`/test-plan/` keeps test cases and runs them on a phone. Projects are shown as cards; each project has test suites, and each suite has test cases with **ID, Step, Expected, Result and Reason**.
+`/test-plan/` (the **Tester** tab) keeps test cases and runs them on a phone. Projects are shown as cards; each project has test suites, and each suite has test cases with **ID, Step, Expected, Result and Reason**.
 
 - **Run:** choose a suite, a phone and **Flash** or **Pro**, then press **RUN** and confirm. Cases run one after another, each as its own task with its own session; the next case starts only after the previous one ended and was judged. Closing the page does not stop the run. Suites on **different** phones run in parallel; one phone and one suite take one run at a time. A case that takes longer than 10 minutes is stopped. If the phone stays disconnected for 30 seconds during a case, the case is stopped as an **Error** and the rest of the run is cancelled.
 - **App under test:** not specified, an installed **package**, or an uploaded **APK** (`.apk` only, up to 500 MB; `.aab`, `.apks`, `.xapk` and split APKs are not supported). An APK is installed once per run with `adb install -r`. ARTEMIS never uninstalls and never downgrades, because both can delete app data; on such a conflict the run fails and runs no case. **Grant permissions when installing** is off by default. Uploaded files are deleted a day after their last use.

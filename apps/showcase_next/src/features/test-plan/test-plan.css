@@ -44,7 +44,7 @@
 }
 
 .tpPage textarea { width: 100%; resize: vertical; }
-.tpPage input.tpPackage { width: 20rem; }
+.tpPage input.tpPackage { width: 16rem; }
 .tpPage progress {
   width: 100%;
   height: 8px;
@@ -221,7 +221,6 @@
 .tpRow label > select,
 .tpRow label > input[type='text'],
 .tpHistory > select { flex: 0 1 auto; width: auto; min-width: 0; }
-.tpPage .tpRow label > input.tpPackage { width: 20rem; flex-shrink: 1; }
 .tpRow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
 .tpRow label,
 .tpChoices label,
@@ -229,7 +228,18 @@
 .tpProgressLine label,
 .tpHistory { display: flex; align-items: center; gap: 6px; }
 .tpChoices { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0; padding: 0; border: 0; }
-.tpChoices legend { float: left; min-width: 112px; margin-right: 14px; padding: 0; font-weight: 700; }
+.tpChoices legend { float: left; margin-right: 14px; padding: 0; font-weight: 700; }
+
+.tpOptions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 32px; }
+.tpOptions > * { min-width: 0; max-width: 100%; }
+/* One line height for the three groups, so their first lines sit level. */
+.tpOptions legend,
+.tpOptions label { min-height: 32px; line-height: 32px; }
+.tpOptions .tpChoices { row-gap: 0; }
+.tpOptions .tpDrop label { line-height: inherit; }
+.tpAppInput > p { line-height: 32px; }
+.tpPackageField label { display: flex; align-items: center; gap: 6px; }
+.tpPage .tpPackageField input.tpPackage { flex: 0 1 auto; min-width: 0; padding-block: 5px; line-height: 20px; }
 
 .tpDrop {
   display: flex;

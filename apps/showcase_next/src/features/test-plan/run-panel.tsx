@@ -70,12 +70,11 @@ function AppInput({ settings, upload, disabled, onChange }: {
   if (settings.source === 'none') return <p className="tpMuted">{t('tp.app.noneHint')}</p>;
   if (settings.source === 'package') {
     return (
-      <div className="tpRow">
+      <div className="tpPackageField">
         <label>Package
           <input type="text" className="tpPackage" value={settings.packageName} disabled={disabled} placeholder="com.example.app"
             spellCheck={false} autoCapitalize="off" onChange={event => onChange({ packageName: event.target.value.trim() })} />
         </label>
-        <span className="tpMuted">{t('tp.app.packageHint')}</span>
       </div>
     );
   }
@@ -147,30 +146,33 @@ export function RunForm({ settings, devices, usedBy, upload, disabled, onChange 
           </select>
         </label>
         <label><input type="checkbox" checked={settings.video} disabled={disabled} onChange={event => onChange({ video: event.target.checked })} />{t('tp.recordVideo')}</label>
-        <span className="tpBadge">{t(settings.profile === 'pro' ? 'tp.source.checker' : 'tp.source.agent')}</span>
       </div>
-      <fieldset className="tpChoices" disabled={disabled}>
-        <legend>{t('tp.app')}</legend>
-        {(['none', 'package', 'apk'] as const).map(source => (
-          <label key={source}>
-            <input type="radio" name="appSource" checked={settings.source === source}
-              onChange={() => onChange(source === 'none' ? { source, between: 'keep' } : { source })} />
-            {t(`tp.app.${source}`)}
-          </label>
-        ))}
-      </fieldset>
-      <AppInput settings={settings} upload={upload} disabled={disabled} onChange={onChange} />
-      <fieldset className="tpChoices" disabled={disabled}>
-        <legend>{t('tp.between')}</legend>
-        {(['keep', 'kill'] as const).map(between => (
-          <label key={between}>
-            <input type="radio" name="between" checked={settings.between === between}
-              disabled={between === 'kill' && settings.source === 'none'} onChange={() => onChange({ between })} />
-            {t(`tp.between.${between}`)}
-          </label>
-        ))}
-        <span className="tpMuted">{t(`tp.between.${settings.between}Hint`)}</span>
-      </fieldset>
+      {/* Application, its package or file, and what happens between cases: one row, wrapping when narrow. */}
+      <div className="tpOptions">
+        <fieldset className="tpChoices" disabled={disabled}>
+          <legend>{t('tp.app')}</legend>
+          {(['none', 'package', 'apk'] as const).map(source => (
+            <label key={source}>
+              <input type="radio" name="appSource" checked={settings.source === source}
+                onChange={() => onChange(source === 'none' ? { source, between: 'keep' } : { source })} />
+              {t(`tp.app.${source}`)}
+            </label>
+          ))}
+        </fieldset>
+        <div className="tpAppInput">
+          <AppInput settings={settings} upload={upload} disabled={disabled} onChange={onChange} />
+        </div>
+        <fieldset className="tpChoices" disabled={disabled}>
+          <legend>{t('tp.between')}</legend>
+          {(['keep', 'kill'] as const).map(between => (
+            <label key={between}>
+              <input type="radio" name="between" checked={settings.between === between}
+                disabled={between === 'kill' && settings.source === 'none'} onChange={() => onChange({ between })} />
+              {t(`tp.between.${between}`)}
+            </label>
+          ))}
+        </fieldset>
+      </div>
     </>
   );
 }

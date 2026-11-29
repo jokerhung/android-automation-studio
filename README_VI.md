@@ -191,7 +191,7 @@ bash start.sh --port 8010 --no-open
 
 #### Remote Phone và Live View
 
-`/remote/` hiển thị và điều khiển một thiết bị Android; tab **Live** trong Workspace chỉ cho xem và bám theo thiết bị của phiên đang chọn. Hình là H.264 từ scrcpy qua [`expo-device-hub`](https://github.com/expo/expo-device-hub) (MIT). ARTEMIS chỉ khởi chạy hub khi cần, hub chỉ nghe trên loopback và được truy cập qua một proxy có lọc.
+`/remote/` (tab **Remote**) hiển thị và điều khiển một thiết bị Android; tab **Live** trong Workspace chỉ cho xem và bám theo thiết bị của phiên đang chọn. Hình là H.264 từ scrcpy qua [`expo-device-hub`](https://github.com/expo/expo-device-hub) (MIT). ARTEMIS chỉ khởi chạy hub khi cần, hub chỉ nghe trên loopback và được truy cập qua một proxy có lọc.
 
 - **Yêu cầu:** Node.js 20.9+ lúc chạy và các gói đã ghim trong `apps/device_hub`. Script khởi động và trình cài đặt chạy `npm ci` tại đó, rồi `node prepare.mjs` để tải `scrcpy-server` 4.0 và kiểm tra SHA-256 đã công bố. `uv run artemis doctor` cho biết trạng thái. Thiếu các thành phần này thì chỉ màn hình trực tiếp không dùng được.
 - **Điều khiển:** nhấn, nhấn giữ, kéo, lăn chuột, và bàn phím vật lý sau khi bật chế độ bắt phím. Thanh nút cạnh khung điện thoại gồm Back, Home, Recents, Power, lưu ảnh màn hình (khung hình hiện tại, ở độ phân giải của luồng hình), bật/tắt khung điện thoại và toàn màn hình. Khi một tác vụ đang giữ thiết bị, trang chỉ cho xem.
@@ -202,19 +202,19 @@ bash start.sh --port 8010 --no-open
 
 #### Phone Farm
 
-`/phone-farm/` chạy một prompt kiểm thử trên nhiều thiết bị Android nối qua ADB. Tính năng dành cho kiểm thử phần mềm, không phải để tạo tương tác tự động trên mạng xã hội.
+`/phone-farm/` (tab **Farm**) chạy một prompt kiểm thử trên nhiều thiết bị Android nối qua ADB. Tính năng dành cho kiểm thử phần mềm, không phải để tạo tương tác tự động trên mạng xã hội.
 
-- **Lưới:** thiết bị chia theo trang, mặc định 6 máy mỗi trang (1–12, trình duyệt ghi nhớ). Chỉ trang đang xem mới phát hình, ở chế độ chỉ xem. Có thể ẩn màn hình; tác vụ vẫn chạy. Mọi người xem của server dùng chung giới hạn 12 màn hình trực tiếp.
+- **Lưới:** thiết bị chia theo trang, mặc định 6 máy mỗi trang (1, 2, 4, 6, 8 hoặc 10, trình duyệt ghi nhớ). Trên màn hình rộng từ 900 px, tối đa 4 máy nằm trên một hàng, còn 6, 8 hoặc 10 máy chia thành hai hàng. Chỉ trang đang xem mới phát hình, ở chế độ chỉ xem. Có thể ẩn màn hình; tác vụ vẫn chạy. Mọi người xem của server dùng chung giới hạn 12 màn hình trực tiếp.
 - **Chạy:** chọn thiết bị (lựa chọn giữ nguyên khi chuyển trang), nhập prompt, chọn Flash hoặc Pro và số máy chạy **cùng lúc** (mặc định 2, tối đa 20), bấm **Chạy tác vụ** (**Run task**) rồi xác nhận. Mỗi máy được chọn chạy prompt một lần; máy đang chờ không giữ chỗ gì cho đến lượt. Mỗi lúc chỉ có một đợt, tối đa 50 máy.
 - **Video:** chạy qua farm **không lưu video màn hình**, trừ khi bạn tick **Lưu video** (lựa chọn này không được ghi nhớ giữa các lần mở trang). Khi không lưu, công cụ phân tích video cũng tắt và phần xem lại không có video; muốn lưu thì server cần scrcpy và ffmpeg. Tác vụ chạy từ nơi khác giữ cấu hình video của server.
 - **Kết quả:** trạng thái chạy và kết quả kiểm thử tách riêng. **Xong** chỉ có nghĩa tác vụ chạy hết. **Đạt** yêu cầu Pro với mọi mục kiểm tra đều đạt; **Không đạt** là có mục kiểm tra sai hoặc chạy lỗi; mọi trường hợp còn lại, gồm mọi tác vụ Flash đã xong, là **Chưa kiểm chứng** vì kết quả do tác nhân tự báo. Hãy nêu trong prompt khi nào bài test đạt.
-- **Dừng:** **Dừng đợt** chỉ dừng tác vụ của đợt; "stop all" trong Workspace cũng kết thúc đợt. Sau khi server khởi động lại, máy chưa xong hiện **Bị gián đoạn** và không được chạy lại.
+- **Dừng:** khi đợt đang chạy, nút **Chạy tác vụ** đổi thành **Dừng đợt**, và đổi lại khi đợt kết thúc. **Dừng đợt** chỉ dừng tác vụ của đợt; "stop all" trong Workspace cũng kết thúc đợt. Sau khi server khởi động lại, máy chưa xong hiện **Bị gián đoạn** và không được chạy lại.
 - **Chi phí và quyền truy cập:** chi phí gọi mô hình tăng theo số máy, và prompt tác động lên mọi máy đã chọn, nên hãy dùng máy và tài khoản test. Ai mở được console đều tạo được đợt chạy; xem mục **Quyền truy cập** ở trên.
 - **Thiết bị qua mạng** thêm bằng `adb connect` bị quên khi ADB server khởi động lại; cần kết nối lại.
 
 #### Test Plan
 
-`/test-plan/` lưu test case và chạy chúng trên điện thoại. Project hiển thị dạng card; mỗi project có các test suite, mỗi suite có các test case gồm **ID, Step, Expected, Result và Reason**.
+`/test-plan/` (tab **Tester**) lưu test case và chạy chúng trên điện thoại. Project hiển thị dạng card; mỗi project có các test suite, mỗi suite có các test case gồm **ID, Step, Expected, Result và Reason**.
 
 - **Chạy:** chọn suite, điện thoại và **Flash** hoặc **Pro**, bấm **RUN** rồi xác nhận. Các case chạy lần lượt, mỗi case là một tác vụ và một phiên riêng; case sau chỉ bắt đầu khi case trước đã kết thúc và được chấm. Đóng trang không làm dừng lượt chạy. Các suite trên **những điện thoại khác nhau** chạy song song; mỗi điện thoại và mỗi suite chỉ có một lượt chạy tại một thời điểm. Case chạy quá 10 phút sẽ bị dừng. Nếu điện thoại mất kết nối liên tục 30 giây khi đang chạy một case, case đó bị dừng và ghi **Lỗi**, phần còn lại của lượt chạy bị huỷ.
 - **Ứng dụng được kiểm thử:** không chỉ định, một **package** đã cài, hoặc một file **APK** tải lên (chỉ `.apk`, tối đa 500 MB; chưa hỗ trợ `.aab`, `.apks`, `.xapk` và split APK). APK được cài một lần mỗi lượt bằng `adb install -r`. ARTEMIS không bao giờ tự gỡ hay hạ phiên bản, vì cả hai có thể làm mất dữ liệu ứng dụng; khi gặp xung đột này, lượt chạy báo lỗi và không chạy case nào. Ô **Cấp sẵn quyền khi cài** mặc định tắt. File tải lên bị xoá sau một ngày kể từ lần dùng cuối.

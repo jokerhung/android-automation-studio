@@ -176,7 +176,7 @@ body:has(.settingsPage) { background: var(--surface); }
 @media (max-width:760px) {
   .topbar { top: 8px; left: 8px; width: calc(100% - 16px); height: 42px; padding: 3px; }
   .nav { width: 100%; max-width: none; overflow: visible; }
-  .nav .navLink { min-width: 0; flex: 1; padding: 0 6px; height: 34px; gap: 4px; font-size: 11px; }
+  .nav .navLink { min-width: 0; flex: 1 1 auto; padding: 0 4px; height: 34px; gap: 4px; font-size: 11px; }
   .nav .navLink span { display: inline; overflow: hidden; text-overflow: ellipsis; }
   .page, .homePage { padding: 72px 16px 40px; }
   .homePage .hero h1 { font-size: 26px; }
@@ -195,6 +195,12 @@ body:has(.settingsPage) { background: var(--surface); }
   .workspace-page .ws-main { width: 100%; min-height: 50vh; padding-bottom: 130px; }
   .workspace-page .ws-composer { left: 50%; width: calc(100% - 32px); bottom: 16px; }
   .workspace-page .ws-empty-state { min-height: 40vh; }
+}
+/* Phones show the tab icons only; the names stay for screen readers. Tablets keep icon and text. */
+@media (max-width:600px) {
+  .nav .navLink { flex: 1; padding: 0; }
+  .nav .navLink svg { width: 18px; height: 18px; }
+  .nav .navLink span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); white-space: nowrap; }
 }
 @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration: .01ms!important; transition-duration: .01ms!important; } }
 .appearanceHeading { border-bottom: 1px solid var(--line); padding-bottom: 8px; margin-bottom: 18px; }

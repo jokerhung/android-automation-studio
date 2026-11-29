@@ -187,7 +187,7 @@ describe('projects and suites', () => {
     render(<ProjectView projectId="nope" />);
     await settle();
     expect(screen.getByRole('alert')).toHaveTextContent('Project not found');
-    expect(screen.getByRole('link', { name: 'Test Plan' })).toHaveAttribute('href', expect.stringMatching(/^\/test-plan\/?$/));
+    expect(screen.getByRole('link', { name: 'List Project' })).toHaveAttribute('href', expect.stringMatching(/^\/test-plan\/?$/));
   });
 });
 

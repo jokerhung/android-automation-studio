@@ -15,7 +15,7 @@ test('phone farm: pages, selection, run, progress and stop', async ({ page, requ
 
   await page.goto('/phone-farm/');
   await expect(page.getByRole('heading', { name: 'Phone Farm' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Phone Farm' })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('link', { name: 'Farm', exact: true })).toHaveAttribute('aria-current', 'page');
   await expect(page.getByText('Page 1/2')).toBeVisible();
   // Six by default, and only the visible page has live screens.
   await expect.poll(() => [...live].sort()).toEqual(['farm-1', 'farm-2', 'farm-3', 'farm-4', 'farm-5', 'farm-6']);
@@ -48,13 +48,16 @@ test('phone farm: pages, selection, run, progress and stop', async ({ page, requ
   await expect(page.getByRole('region', { name: 'Current batch' })).toContainText('Batch running');
   await expect(page.getByRole('link', { name: 'Details' }).first()).toHaveAttribute('href', /session=session-0/);
 
+  await expect(page.getByRole('button', { name: 'Run task' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Stop batch' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('region', { name: 'Current batch' })).toContainText('Last batch stopped');
   await expect(page.getByRole('button', { name: 'Stop batch' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Run task' })).toBeVisible();
   expect(control).toEqual([]); // tiles never open a route that could send input
 
   await page.setViewportSize({ width: 360, height: 740 });
-  for (const size of ['6', '12']) {
+  for (const size of ['6', '10']) {
     await page.getByRole('combobox', { name: 'Devices per page' }).selectOption(size);
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   }

@@ -1,7 +1,7 @@
 import type { FarmBatch, FarmDevice, FarmItem } from './types';
 
-/** The last option is the server's cap on live screens. */
-export const PAGE_SIZES = [1, 2, 4, 6, 8, 9, 12] as const;
+/** Every option stays within the server's cap of 12 live screens. */
+export const PAGE_SIZES = [1, 2, 4, 6, 8, 10] as const;
 export const DEFAULT_PAGE_SIZE = 6;
 export const PAGE_SIZE_KEY = 'aas.farm.pageSize';
 export const DEFAULT_PARALLEL = 2;
@@ -12,6 +12,9 @@ export const MAX_BATCH_DEVICES = 50;
 
 export const parsePageSize = (value: string | null): number =>
   PAGE_SIZES.find(size => String(size) === value) ?? DEFAULT_PAGE_SIZE;
+
+/** Up to 4 devices share one row; 6, 8 and 10 fill two rows. */
+export const pageColumns = (size: number): number => (size > 4 ? Math.ceil(size / 2) : size);
 
 export const pageCount = (total: number, size: number): number => Math.max(1, Math.ceil(total / size));
 

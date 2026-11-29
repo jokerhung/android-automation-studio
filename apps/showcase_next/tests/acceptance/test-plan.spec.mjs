@@ -17,7 +17,7 @@ test('test plan: create, import, run, export, reload and delete', async ({ page 
   const name = `Shop ${Date.now()}`;
 
   await page.goto('/test-plan/');
-  await expect(page.getByRole('link', { name: 'Test Plan' }).first()).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('link', { name: 'Tester', exact: true })).toHaveAttribute('aria-current', 'page');
   await page.getByRole('button', { name: '+ Add project' }).click();
   await dialog.getByRole('textbox', { name: 'Name' }).fill(name);
   await dialog.getByRole('button', { name: 'Add', exact: true }).click();

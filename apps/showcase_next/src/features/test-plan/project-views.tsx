@@ -59,7 +59,7 @@ export function ProjectList() {
   return (
     <>
       <header className="tpHead">
-        <div><h1>{t('nav.testPlan')}</h1><p>{t('tp.intro')}</p></div>
+        <h1>{t('tp.title')}</h1>
         <button type="button" className="tpPrimary" onClick={() => setAdding(true)}>+ {t('tp.addProject')}</button>
       </header>
       <ErrorBox text={error} />
@@ -115,7 +115,7 @@ export function ProjectView({ projectId }: { projectId: string }) {
   return (
     <>
       <nav className="tpCrumbs" aria-label={t('tp.breadcrumb')}>
-        <Link href="/test-plan/">{t('nav.testPlan')}</Link><span>/</span><span aria-current="page">{data?.project.name ?? '…'}</span>
+        <Link href="/test-plan/">{t('tp.title')}</Link><span>/</span><span aria-current="page">{data?.project.name ?? '…'}</span>
       </nav>
       <ErrorBox text={error} />
       {data === null && !error && <p role="status">{t('tp.loading')}</p>}

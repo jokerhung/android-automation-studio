@@ -8,7 +8,6 @@
   margin: 0 0 0.75rem;
 }
 
-.farmBatch,
 .farmTile {
   border: 1px solid var(--theme-border, var(--line));
   border-radius: 0.75rem;
@@ -36,6 +35,11 @@
   align-items: center;
   gap: 0.4rem;
   font-size: 0.85rem;
+}
+
+.homeActions .primary.farmStop:not(:disabled) {
+  background: #dc2626;
+  box-shadow: 0 4px 12px #dc262626;
 }
 
 .farmPage select,
@@ -75,8 +79,12 @@
   font-weight: 600;
 }
 
-.farmSelected {
+/* Run / Stop stays at the right, also when the row wraps. */
+.homeActions.farmRunRow .primary {
   margin-left: auto;
+}
+
+.farmSelected {
   font-size: 0.85rem;
 }
 
@@ -95,16 +103,8 @@
   font-size: 0.85rem;
 }
 
+/* The running or last batch, between the options and the Run / Stop button. */
 .farmBatch {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-top: 0.75rem;
-  padding: 0.6rem 0.9rem;
-}
-
-.farmBatch > div {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -117,19 +117,15 @@
   opacity: 0.7;
 }
 
-.farmBatch small {
-  flex-basis: 100%;
-  overflow: hidden;
-  opacity: 0.7;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .farmToolbar {
   margin: 0.75rem 0;
 }
 
-.farmPageSize {
+.farmPaging {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
   margin-left: auto;
 }
 
@@ -141,6 +137,13 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* Wide enough for the layout the page size asks for: one row up to 4, else two rows. */
+@media (min-width: 900px) {
+  .farmGrid {
+    grid-template-columns: repeat(var(--farm-columns, 3), minmax(0, 1fr));
+  }
 }
 
 .farmTile {
@@ -250,8 +253,6 @@
 }
 
 .farmPager {
-  justify-content: center;
-  margin-top: 1rem;
   font-size: 0.85rem;
 }
 
@@ -290,7 +291,13 @@
 
 @media (max-width: 600px) {
   .farmPage { padding: 1rem 0.75rem; }
-  .farmSelected,
-  .farmPageSize { margin-left: 0; }
+  .homeActions.farmRunRow .primary { margin-left: 0; }
+  /* Page size and pager stay together and fill the room beside the selection count. */
+  .farmToolbar { column-gap: 0.6rem; }
+  .farmPaging { gap: 0.6rem; }
+  .farmPager { flex-wrap: nowrap; gap: 0.4rem; white-space: nowrap; }
+  /* Arrows only; the words stay as the buttons' names. */
+  .farmPagerWord { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); white-space: nowrap; }
+  .farmPage .farmPager button { position: relative; min-width: 2.25rem; }
   .farmTileScreen { height: 22rem; }
 }

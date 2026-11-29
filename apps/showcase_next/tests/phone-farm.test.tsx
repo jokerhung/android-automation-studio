@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { clampParallel, parsePageSize, tileDevices } from '@/features/phone-farm/logic';
+import { clampParallel, PAGE_SIZES, pageColumns, parsePageSize, tileDevices } from '@/features/phone-farm/logic';
 import { BATCH_POLL_MS, DEVICE_POLL_MS, PhoneFarmPage } from '@/features/phone-farm/phone-farm-page';
 import type { FarmBatch, FarmItem } from '@/features/phone-farm/types';
 import { translate } from '@/lib/i18n/translate';
@@ -63,8 +63,13 @@ afterEach(() => { vi.useRealTimers(); });
 
 describe('Phone Farm logic', () => {
   it('accepts only the offered page sizes', () => {
-    expect([null, '', '5', '100', 'abc'].map(parsePageSize)).toEqual([6, 6, 6, 6, 6]);
-    expect(parsePageSize('12')).toBe(12);
+    // 9 and 12 were offered before: a browser that saved one gets the default.
+    expect([null, '', '5', '9', '12', 'abc'].map(parsePageSize)).toEqual([6, 6, 6, 6, 6, 6]);
+    expect(parsePageSize('10')).toBe(10);
+  });
+  it('puts up to four devices in one row and six or more in two rows', () => {
+    expect([...PAGE_SIZES]).toEqual([1, 2, 4, 6, 8, 10]);
+    expect(PAGE_SIZES.map(pageColumns)).toEqual([1, 2, 4, 3, 4, 5]);
   });
   it('keeps the parallel count between 1, the selection and 20', () => {
     expect([clampParallel(0, 5), clampParallel(9, 5), clampParallel(99, 40), clampParallel(NaN, 3), clampParallel(2.7, 5)])
@@ -78,7 +83,7 @@ describe('Phone Farm logic', () => {
 
 describe('Phone Farm page', () => {
   it('prerenders without reading the saved page size', () => {
-    localStorage.setItem('aas.farm.pageSize', '12');
+    localStorage.setItem('aas.farm.pageSize', '10');
     expect(renderToString(<PhoneFarmPage />)).toContain('No Android device is connected.');
   });
 
@@ -95,13 +100,14 @@ describe('Phone Farm page', () => {
     const first = await mount();
     click(/Next/);
     click(/Next/);
-    fireEvent.change(screen.getByRole('combobox', { name: 'Devices per page' }), { target: { value: '12' } });
-    expect(localStorage.getItem('aas.farm.pageSize')).toBe('12');
+    fireEvent.change(screen.getByRole('combobox', { name: 'Devices per page' }), { target: { value: '10' } });
+    expect(localStorage.getItem('aas.farm.pageSize')).toBe('10');
     expect(screen.getByText('Page 2/2')).toBeInTheDocument();
-    expect(shown()).toEqual(['dev-13', 'dev-14']);
+    expect(shown()).toEqual(['dev-11', 'dev-12', 'dev-13', 'dev-14']);
+    expect(document.querySelector<HTMLElement>('.farmGrid')!.style.getPropertyValue('--farm-columns')).toBe('5');
     first.unmount();
     await mount();
-    expect(shown()).toHaveLength(12);
+    expect(shown()).toHaveLength(10);
   });
 
   it('pulls the page back when devices are unplugged', async () => {
@@ -185,7 +191,9 @@ describe('Phone Farm page', () => {
       goal: 'test it', device_serials: ['dev-01', 'dev-02', 'dev-03', 'dev-04', 'dev-05', 'dev-06'],
       max_parallel: 5, profile: 'pro', record_video: false, verification_level: 'strict',
     });
-    expect(runButton()).toBeDisabled();
+    // The batch it started is running: Run has become Stop.
+    expect(screen.queryByRole('button', { name: 'Run task' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Stop batch' })).toBeEnabled();
   });
 
   it('lets the parallel number go up before devices are selected, and keeps it', async () => {
@@ -230,7 +238,19 @@ describe('Phone Farm page', () => {
     await mount();
     fireEvent.change(prompt(), { target: { value: 'another' } });
     fireEvent.click(checkbox(4));
-    expect(runButton()).toBeDisabled();
+    // While a batch runs, Stop takes the place of Run, and Ctrl+Enter asks for nothing.
+    expect(screen.queryByRole('button', { name: 'Run task' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Stop batch' })).toBeEnabled();
+    fireEvent.keyDown(prompt(), { key: 'Enter', ctrlKey: true });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('region', { name: 'Current batch' })).not.toHaveTextContent('open the app');
+    // The checkbox already says it: a batch without video adds no words.
+    expect(screen.getByRole('region', { name: 'Current batch' })).not.toHaveTextContent(/video/i);
+    expect(screen.getByText(/^Selected \d+\/\d+$/).closest('.farmToolbar')).not.toBeNull();
+    // The pager follows "Devices per page" in the toolbar.
+    const pager = screen.getByRole('navigation', { name: /pages/i });
+    expect(pager.closest('.farmToolbar')).not.toBeNull();
+    expect(pager.previousElementSibling).toContainElement(screen.getByRole('combobox', { name: 'Devices per page' }));
     expect(screen.getByRole('status')).toHaveTextContent('1 done · 1 not started · 1 running · 1 waiting — 1 not passed · 1 unverified');
     expect(screen.getByText(/at most 1 task/)).toBeInTheDocument();
     const done = screen.getByText('Phone 1').closest('li')!;
@@ -251,14 +271,19 @@ describe('Phone Farm page', () => {
   it('stops the batch and follows its progress', async () => {
     api.current.mockResolvedValue({ batch: batch({ counts: { dispatched: 2 } }), server_concurrency_limit: 0 });
     await mount();
+    fireEvent.change(prompt(), { target: { value: 'next one' } });
+    fireEvent.click(checkbox(1));
     click('Stop batch');
     await settle();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(api.create).not.toHaveBeenCalled();
     expect(api.stop).toHaveBeenCalledWith('b1');
     expect(screen.getByRole('button', { name: 'Stop batch' })).toBeDisabled();
     api.current.mockResolvedValue({ batch: batch({ status: 'cancelled', counts: { cancelled: 2 } }), server_concurrency_limit: 0 });
     await advance(BATCH_POLL_MS);
     expect(screen.getByText('Last batch stopped')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Stop batch' })).toBeNull();
+    expect(runButton()).toBeEnabled();
   });
 
   it('saves video only when the option is ticked, and says so before running', async () => {
