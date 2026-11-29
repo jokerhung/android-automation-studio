@@ -1,5 +1,5 @@
 export type ApiQueryValue = string | number | boolean | null | undefined;
-export interface ApiRequestOptions<TBody = unknown> { method?: 'GET'|'POST'|'PUT'|'PATCH'|'DELETE'; query?: Readonly<Record<string, ApiQueryValue>>; body?: TBody; signal?: AbortSignal; headers?: HeadersInit; timeoutMs?: number }
+export interface ApiRequestOptions<TBody = unknown> { method?: 'GET'|'POST'|'PUT'|'PATCH'|'DELETE'; query?: Readonly<Record<string, ApiQueryValue>>; body?: TBody; /** Sent as the raw request body, instead of `body`. */ file?: Blob; signal?: AbortSignal; headers?: HeadersInit; timeoutMs?: number }
 export const API_REQUEST_TIMEOUT_MS = 15_000;
 export const API_MUTATION_TIMEOUT_MS = 60_000;
 // A readiness probe may take up to 30s on the server before reporting failure.
@@ -17,7 +17,8 @@ function createUrl(path: string, query?: Readonly<Record<string, ApiQueryValue>>
 async function decode(response: Response): Promise<unknown> { if (response.status === 204) return undefined; const type=response.headers.get('content-type') ?? ''; return type.includes('application/json') ? response.json() : response.text(); }
 export async function apiRequest<TResponse, TBody = never>(path: string, options: ApiRequestOptions<TBody> = {}): Promise<TResponse> {
   const url=createUrl(path, options.query); const headers=new Headers(options.headers); let body: BodyInit|undefined;
-  if (options.body !== undefined) { headers.set('content-type','application/json'); body=JSON.stringify(options.body); }
+  if (options.file !== undefined) { headers.set('content-type','application/octet-stream'); body=options.file; }
+  else if (options.body !== undefined) { headers.set('content-type','application/json'); body=JSON.stringify(options.body); }
   const init: RequestInit = { method: options.method ?? 'GET', headers, credentials: 'same-origin' };
   if (body !== undefined) init.body = body;
   const controller = new AbortController();

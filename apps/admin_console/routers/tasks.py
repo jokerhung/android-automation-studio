@@ -15,6 +15,7 @@
 import asyncio
 from contextlib import suppress
 import json
+import os
 from typing import Any
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import StreamingResponse
@@ -182,6 +183,8 @@ async def get_status():
     bg_tasks = session_repo.get_background_tasks(latest_session_id) if latest_session_id else []
 
     global_owner = DeviceExecutionLock.get_active_owner()
+    if global_owner is not None and global_owner.pid == os.getpid():
+        global_owner = None  # the server preparing a phone, not a running task
     is_running = state.is_running or global_owner is not None
     running_task = next(
         (t for t in state.queue_items if isinstance(t, dict) and t.get("status") == "running"), None
@@ -203,6 +206,7 @@ async def get_status():
             "acquired_at": owner.acquired_at,
         }
         for owner in active_owners.values()
+        if owner.pid != os.getpid()
     ]
 
     running_sid = (

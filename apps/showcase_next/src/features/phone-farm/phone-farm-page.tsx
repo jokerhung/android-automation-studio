@@ -1,8 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type SyntheticEvent } from 'react';
+import { Brain, Play, Zap } from 'lucide-react';
 import { useAppPreferences } from '@/app/providers';
+import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
+import { Textarea } from '@/components/ui/textarea';
 import type { TranslationKey } from '@/lib/i18n/catalogs';
 import { farmApi } from './api';
 import { FarmTile } from './farm-tile';
@@ -47,6 +50,8 @@ export function PhoneFarmPage() {
   const [profile, setProfile] = useState<'flash' | 'pro'>('flash');
   const [level, setLevel] = useState<VerificationLevel | ''>('');
   const [parallel, setParallel] = useState(String(DEFAULT_PARALLEL));
+  // Deliberately not remembered: every visit starts without saving video.
+  const [recordVideo, setRecordVideo] = useState(false);
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [page, setPage] = useState(0);
@@ -110,7 +115,7 @@ export function PhoneFarmPage() {
     try { localStorage.setItem(PAGE_SIZE_KEY, String(size)); } catch { /* storage is optional */ }
   };
 
-  const ask = (event: FormEvent) => {
+  const ask = (event: SyntheticEvent) => {
     event.preventDefault();
     if (!canRun) return;
     setActionError('');
@@ -119,6 +124,7 @@ export function PhoneFarmPage() {
       device_serials: chosen,
       max_parallel: parallelNumber,
       profile,
+      record_video: recordVideo,
       ...(profile === 'pro' && level ? { verification_level: level } : {}),
     });
   };
@@ -152,24 +158,23 @@ export function PhoneFarmPage() {
   return (
     <main className="farmPage">
       <header className="farmHeader">
-        <span className="eyebrow">PHONE FARM</span>
-        <h1>{t('nav.farm')}</h1>
-        <p>{t('farm.intro')}</p>
+        <h1 className="eyebrow">PHONE FARM</h1>
       </header>
 
       {/* noValidate: the page clamps the parallel count itself. The browser would otherwise
           silently refuse the default of 2 while only one device is selected. */}
-      <form className="farmRun" noValidate onSubmit={ask}>
-        <label className="farmPrompt">{t('farm.prompt')}
-          <textarea value={goal} rows={3} placeholder={t('farm.promptPlaceholder')} onChange={event => setGoal(event.target.value)} />
-        </label>
-        <div className="farmRunRow">
-          <label>{t('farm.profile')}
-            <select value={profile} onChange={event => setProfile(event.target.value === 'pro' ? 'pro' : 'flash')}>
-              <option value="flash">Flash</option>
-              <option value="pro">Pro</option>
-            </select>
-          </label>
+      <form className={'farmRun homeComposer card' + (profile === 'pro' ? ' pro' : '')} noValidate onSubmit={ask}>
+        <label className="sr-only" htmlFor="farm-prompt">{t('farm.prompt')}</label>
+        <Textarea id="farm-prompt" value={goal} rows={3} placeholder={t('farm.promptPlaceholder')}
+          onChange={event => setGoal(event.target.value)}
+          onKeyDown={event => { if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') ask(event); }} />
+        <div className="homeActions farmRunRow">
+          <div className="segmented" role="group" aria-label={t('home.executionMode')}>
+            <Button variant="ghost" type="button" className={profile === 'flash' ? 'selected' : ''} aria-pressed={profile === 'flash'}
+              onClick={() => setProfile('flash')} title={t('home.flashTitle')}><Zap size={16} /> {t('home.flash')}</Button>
+            <Button variant="ghost" type="button" className={profile === 'pro' ? 'selected' : ''} aria-pressed={profile === 'pro'}
+              onClick={() => setProfile('pro')} title={t('home.proTitle')}><Brain size={16} /> {t('home.pro')}</Button>
+          </div>
           {profile === 'pro' && (
             <label>{t('farm.level')}
               <select value={level} onChange={event => setLevel(LEVELS.find(item => item === event.target.value) ?? '')}>
@@ -179,12 +184,17 @@ export function PhoneFarmPage() {
             </label>
           )}
           <label>{t('farm.parallel')}
-            <input type="number" inputMode="numeric" min={1} max={Math.max(1, Math.min(MAX_PARALLEL, chosen.length))}
+            {/* The wanted number is kept as typed, whatever is selected now; the run caps it. */}
+            <input type="number" inputMode="numeric" min={1} max={MAX_PARALLEL}
               value={parallel} onChange={event => setParallel(event.target.value)}
-              onBlur={() => { if (chosen.length) setParallel(String(parallelNumber)); }} />
+              onBlur={() => setParallel(String(clampParallel(Number(parallel), MAX_PARALLEL)))} />
+          </label>
+          <label>
+            <input type="checkbox" checked={recordVideo} onChange={event => setRecordVideo(event.target.checked)} />
+            {t('farm.recordVideo')}
           </label>
           <span className="farmSelected">{t('farm.selected', { count: chosen.length, total: selectable.length })}</span>
-          <button type="submit" className="farmRunButton" disabled={!canRun}>RUN</button>
+          <Button variant="ghost" type="submit" className="primary" disabled={!canRun}><Play size={16} />{t('home.runTask')}</Button>
         </div>
         {parallelNumber > PARALLEL_WARNING_ABOVE && <p className="farmWarning">{t('farm.parallelWarning', { limit: PARALLEL_WARNING_ABOVE })}</p>}
         {serverLimit > 0 && <p className="farmWarning">{t('farm.serverLimit', { limit: serverLimit })}</p>}
@@ -199,6 +209,7 @@ export function PhoneFarmPage() {
           <div>
             <strong>{t(`farm.batchStatus.${batch.status}` as TranslationKey)}</strong>
             <span role="status">{summary}{verdictSummary ? ` — ${verdictSummary}` : ''}</span>
+            <span className="farmVideoNote">{t(batch.record_video ? 'farm.batch.video' : 'farm.batch.noVideo')}</span>
             <small title={batch.goal}>{batch.goal}</small>
           </div>
           {active && (
@@ -256,6 +267,7 @@ export function PhoneFarmPage() {
               parallel: confirming.max_parallel,
               profile: confirming.profile === 'pro' ? 'Pro' : 'Flash',
             })}</p>
+            <p>{t(confirming.record_video ? 'farm.confirm.video' : 'farm.confirm.noVideo')}</p>
             <blockquote className="farmConfirmGoal">{confirming.goal}</blockquote>
             <p>{t('farm.confirm.cost')}</p>
             <div className="farmDialogActions">

@@ -14,6 +14,7 @@
 
 import asyncio
 from datetime import datetime
+import importlib
 import logging
 import os
 from pathlib import Path
@@ -54,6 +55,17 @@ from artemis.runtime import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+def _sibling_service(name: str):
+    """The service module of the same package as this queue.
+
+    The package is importable as ``admin_console`` and ``apps.admin_console``,
+    and each name builds its own singletons. Under the real server only the
+    latter is loaded at start-up, while ``admin_console`` starts to work later:
+    importing it from here would talk to a second, idle copy of the service.
+    """
+    return importlib.import_module(f"{__package__}.{name}")
 
 
 class TaskQueueService:
@@ -572,6 +584,11 @@ class TaskQueueService:
             cmd.extend(["--locked-app", str(locked_app)])
         if app_path:
             cmd.extend(["--app-path", str(app_path)])
+        # None keeps the server's own video setting.
+        record_video = task_item.get("record_video")
+        if record_video is not None:
+            flag = "with" if record_video else "without"
+            cmd.append(f"--{flag}-video-recording-tools")
         device_serial = task_item.get("device_serial")
         if device_serial:
             cmd.extend(["--device-serial", str(device_serial)])
@@ -718,6 +735,7 @@ class TaskQueueService:
             __import__("datetime").datetime.now(__import__("datetime").UTC),
         )
         cls._notify_phone_farm("on_session_finished", str(sess_id), new_status)
+        cls._notify_test_plan("on_session_finished", str(sess_id), new_status)
         try:
             from admin_console.services.email_notification_service import email_notification_service
         except ImportError:
@@ -728,14 +746,18 @@ class TaskQueueService:
         return new_status
 
     @staticmethod
+    def _notify_test_plan(event: str, *args: str) -> None:
+        """Tell Test Plan; its failure must never disturb the task queue."""
+        try:
+            getattr(_sibling_service("testplan_run_service").testplan_run_service, event)(*args)
+        except Exception:
+            logger.exception("Test Plan could not handle %s", event)
+
+    @staticmethod
     def _notify_phone_farm(event: str, *args: str) -> None:
         """Tell Phone Farm; its failure must never disturb the task queue."""
         try:
-            try:
-                from admin_console.services.farm_batch_service import farm_batch_service
-            except ImportError:
-                from apps.admin_console.services.farm_batch_service import farm_batch_service
-            getattr(farm_batch_service, event)(*args)
+            getattr(_sibling_service("farm_batch_service").farm_batch_service, event)(*args)
         except Exception:
             logger.exception("[QueueWorker] Phone Farm could not handle %s", event)
 
@@ -1077,6 +1099,7 @@ class TaskQueueService:
         conversation_id: str | None,
         verification_level: str | None = None,
         explorer_mode: str | None = None,
+        record_video: bool | None = None,
     ) -> dict[str, Any]:
         """Reserve a device slot and build one pending queue item for a goal."""
         sess_id = single_session_id if single_session_id else str(uuid.uuid4())
@@ -1100,6 +1123,7 @@ class TaskQueueService:
             "explorer_mode": explorer_mode,
             "locked_app_package": locked_app_package,
             "app_path": app_path,
+            "record_video": record_video,
             "device_serial": assigned_serial,
             "adb_endpoint": endpoint.to_dict(),
             "ingress": ingress,
@@ -1125,6 +1149,7 @@ class TaskQueueService:
         conversation_id: str | None = None,
         verification_level: str | None = None,
         explorer_mode: str | None = None,
+        record_video: bool | None = None,
     ) -> dict[str, Any]:
         """Enqueues one or more goals and wakes up the background worker.
 
@@ -1178,6 +1203,7 @@ class TaskQueueService:
                 conversation_id,
                 verification_level=verification_level,
                 explorer_mode=explorer_mode,
+                record_video=record_video,
             )
             state.queue_items.append(task_item)
             enqueued_tasks.append(task_item)
@@ -1220,6 +1246,10 @@ class TaskQueueService:
             active_owners["default"] = fallback
 
         for dev_owner in list(active_owners.values()):
+            # The server's own lease (Test Plan preparing a phone) is not a
+            # worker: stopping it would make the server kill itself.
+            if dev_owner and dev_owner.pid == os.getpid():
+                continue
             if dev_owner and DeviceExecutionLock.is_active_owner(dev_owner):
                 cls._stop_worker_gracefully(
                     dev_owner.pid,
@@ -1287,6 +1317,7 @@ class TaskQueueService:
         """Terminate all active device owners and clear pending queue submissions."""
         # 0. First, so that a running batch cannot start its next device.
         cls._notify_phone_farm("on_stop_all")
+        cls._notify_test_plan("on_stop_all")
 
         # 1. Cancel local queue reservations
         for item in state.queue_items:
@@ -1340,6 +1371,8 @@ class TaskQueueService:
                 or (fallback_owner.session_id and str(fallback_owner.session_id) == target_sid)
             ):
                 owner = fallback_owner
+        if owner is not None and getattr(owner, "pid", None) == os.getpid():
+            return None  # the server's own lease; never a task to stop
         return owner
 
     @classmethod

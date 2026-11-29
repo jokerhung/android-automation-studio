@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test Plan — bản thiết kế giao diện</title>
+<!--
+  Bản thiết kế để xem trước, đi kèm docs/test-plan-feature-plan.md.
+  Chạy độc lập: mở file bằng trình duyệt. Mọi dữ liệu đều là dữ liệu mẫu; không gọi server, ADB hay mô hình.
+  Màu lấy theo apps/showcase_next/src/app/angular-tokens.css.
+-->
+<style>
+.app{
+  --page:#f8f9fa;--surface:#fff;--subtle:#f8fafc;--muted-bg:#f1f5f9;--text:#0f172a;--text2:#475569;--muted:#64748b;
+  --line:#e2e8f0;--line2:#cbd5e1;--accent:#1a73e8;--on-accent:#fff;--accent-bg:#eff6ff;--accent-line:#bfdbfe;--input-line:#94a3b8;
+  --ok:#287442;--ok-bg:#edf8f0;--ok-line:#c8e5d1;--warn:#8b5b00;--warn-bg:#fff7e6;--warn-line:#f0d392;
+  --err:#b3261e;--err-bg:#fff0f0;--err-line:#f2c4c4;--shade:rgba(15,23,42,.48);--shadow:0 1px 3px rgba(15,23,42,.05),0 4px 12px rgba(15,23,42,.05);
+  color-scheme:light;
+}
+.app[data-theme=dark]{
+  --page:#0b0f17;--surface:#121824;--subtle:#151d2a;--muted-bg:#202a3a;--text:#f1f5f9;--text2:#cbd5e1;--muted:#94a3b8;
+  --line:#2b3749;--line2:#41506a;--accent:#6ea8fe;--on-accent:#08111f;--accent-bg:#172a46;--accent-line:#315786;--input-line:#41506a;
+  --ok:#78d997;--ok-bg:#112a1c;--ok-line:#285d3a;--warn:#f2c66d;--warn-bg:#30240e;--warn-line:#6b5220;
+  --err:#ff918c;--err-bg:#351719;--err-line:#71373a;--shade:rgba(0,0,0,.7);--shadow:0 1px 3px rgba(0,0,0,.24);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Google Sans Text','Google Sans',Inter,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:13px;line-height:1.5}
+html.standalone,html.standalone body{background:#f8f9fa}
+html.standalone.dark,html.standalone.dark body{background:#0b0f17}
+.app{position:relative;background:var(--page);color:var(--text);padding:16px;border-radius:var(--radius,10px);min-height:760px}
+html.standalone .app{border-radius:0;max-width:1440px;margin:0 auto;padding:16px 32px 60px}
+@media(max-width:600px){html.standalone .app{padding:12px}}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--input-line);background:var(--surface);border-radius:7px;padding:6px 12px;font-weight:600}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+button.danger{color:var(--err);border-color:var(--err-line)}
+button.ghost{border-color:transparent;background:transparent;padding:4px 7px}
+button.link{border:0;background:none;padding:0;color:var(--accent);text-align:left}
+input[type=text],select,textarea{border:1px solid var(--input-line);background:var(--surface);border-radius:7px;padding:6px 9px;min-width:0;max-width:100%}
+textarea{width:100%;resize:vertical}
+input[type=radio],input[type=checkbox]{accent-color:var(--accent)}
+.mockbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border:1px dashed var(--line2);border-radius:8px;padding:8px 10px;margin-bottom:14px;color:var(--muted);font-size:12px}
+.mockbar button{padding:3px 9px;font-size:12px;font-weight:500}
+.mockbar .right{margin-left:auto}
+.nav{display:flex;flex-wrap:wrap;gap:3px;width:max-content;max-width:100%;border:1px solid var(--line);background:var(--surface);border-radius:18px;padding:3px;box-shadow:var(--shadow)}
+.nav span{padding:5px 12px;border-radius:15px;font-weight:600;color:var(--text2)}
+.nav span.on{background:var(--accent);color:var(--on-accent)}
+.crumbs{display:flex;flex-wrap:wrap;gap:6px;margin:20px 0 4px;color:var(--muted)}
+.head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:14px}
+h1{font-size:28px;font-weight:600;letter-spacing:-.03em;margin:0}
+h2{font-size:16px;margin:0 0 12px}
+.sub{color:var(--muted);margin:2px 0 0}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
+.active{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.active .chip{display:flex;flex-wrap:wrap;align-items:center;gap:8px;border:1px solid var(--accent-line);background:var(--accent-bg);border-radius:9px;padding:5px 8px 5px 12px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.pcard{padding:16px;display:grid;gap:8px;cursor:pointer;align-content:start}
+.pcard:hover{border-color:var(--accent)}
+.pcard header{display:flex;justify-content:space-between;gap:8px;align-items:start}
+.pcard h3{margin:0;font-size:15px;overflow-wrap:anywhere}
+.pcard p{margin:0;color:var(--muted);min-height:20px}
+.stats{display:flex;flex-wrap:wrap;gap:6px}
+.newcard{border:1px dashed var(--line2);background:none;border-radius:12px;min-height:130px;color:var(--muted)}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--subtle);white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+tbody tr.click{cursor:pointer}
+tbody tr.click:hover{background:var(--subtle)}
+tr.running{background:var(--accent-bg)!important;box-shadow:inset 3px 0 var(--accent)}
+.clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}
+.split>.tablewrap{container-type:inline-size}
+.cases{min-width:900px;table-layout:fixed}
+.c-id{width:76px}.c-step{width:22%}.c-exp{width:20%}.c-status{width:104px}.c-result{width:120px}.c-actions{width:96px}
+.fold{display:none}
+@container (max-width:899px){.cases{min-width:600px;font-size:12px}.cases th,.cases td{padding:8px 6px}
+ .cases .st{display:none}.cases .fold{display:inline}.cases .dash{display:none}
+ .c-id{width:58px}.c-status{width:0}.c-result{width:102px}.c-actions{width:52px}.cases td .badge{white-space:normal}.cases td.acts{white-space:normal}}
+.nowrap{white-space:nowrap}
+.badge{display:inline-block;white-space:nowrap;border:1px solid var(--line2);border-radius:20px;padding:1px 9px;font-size:11.5px;font-weight:700;color:var(--text2)}
+.badge.ok{color:var(--ok);background:var(--ok-bg);border-color:var(--ok-line)}
+.badge.ng,.badge.error{color:var(--err);background:var(--err-bg);border-color:var(--err-line)}
+.badge.ng{background:var(--err);border-color:var(--err);color:var(--surface)}
+.badge.unknown{color:var(--warn);background:var(--warn-bg);border-color:var(--warn-line)}
+.badge.run{color:var(--accent);background:var(--accent-bg);border-color:var(--accent-line)}
+.runpanel{padding:14px;display:grid;gap:12px;margin-bottom:12px}
+.row{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.row label{display:flex;align-items:center;gap:6px}
+fieldset{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+legend{float:left;font-weight:700;margin-right:14px;padding:0;min-width:112px}
+.apk{display:flex;flex-wrap:wrap;gap:10px;align-items:center;border:1px dashed var(--line2);border-radius:8px;padding:8px 12px}
+.bar{height:8px;border-radius:5px;background:var(--muted-bg);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);transition:width .3s}
+.note{border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:var(--subtle)}
+.note.warn{color:var(--warn);background:var(--warn-bg);border-color:var(--warn-line)}
+.note.err{color:var(--err);background:var(--err-bg);border-color:var(--err-line)}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+.split{display:flex;gap:12px;align-items:start}
+.split>.tablewrap{flex:1;min-width:0}
+.split>.live{width:210px;flex:none;padding:10px}
+.screen{aspect-ratio:9/19;border-radius:18px;border:6px solid #111827;background:linear-gradient(#e8eefc,#fff);color:#334155;display:grid;place-items:center;text-align:center;padding:10px;font-size:12px;margin:8px 0}
+@media(max-width:1000px){.split{flex-direction:column}.split>.tablewrap,.split>.live{width:100%}.live .screen{width:170px;margin:8px auto}legend{float:none}}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.tools .right{margin-left:auto;display:flex;gap:6px;align-items:center}
+.overlay{position:absolute;inset:0;background:var(--shade);display:flex;justify-content:center;align-items:flex-start;padding:90px 14px 20px;z-index:20;border-radius:inherit}
+html.standalone .overlay{position:fixed;overflow:auto;border-radius:0}
+.dialog{background:var(--surface);border:1px solid var(--line);border-radius:14px;width:100%;max-width:560px;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.dialog label.field{display:grid;gap:5px;margin-bottom:12px;font-weight:600}
+.dialog label.field>*{font-weight:400}
+.dialog dl{display:grid;grid-template-columns:130px 1fr;gap:6px 12px;margin:0 0 14px}
+.dialog dt{color:var(--muted)}
+.dialog dd{margin:0;white-space:pre-line;overflow-wrap:anywhere}
+.dialog footer{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:14px}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+
+<script>
+(() => {
+'use strict';
+const root = document.getElementById('app');
+const standalone = window.top === window;
+if (standalone) document.documentElement.classList.add('standalone');
+
+const DEVICES = [
+  {id:'sony', name:'Sony A204SO', note:'USB'},
+  {id:'r1', name:'192.168.1.50:5555', note:'redroid 14'},
+  {id:'r2', name:'192.168.1.50:5556', note:'redroid 14'},
+  {id:'off', name:'Pixel 7', note:'unauthorized', bad:true},
+];
+
+const mkCase = (code, step, expected) => ({code, step, expected});
+const loginCases = () => [
+  mkCase('TC-001','Mở app Bán hàng.\nBấm "Đăng nhập".','Hiện màn hình đăng nhập có ô Số điện thoại và Mật khẩu.'),
+  mkCase('TC-002','Nhập số điện thoại 0900000001, mật khẩu sai "abc123".\nBấm "Đăng nhập".','Hiện thông báo "Sai số điện thoại hoặc mật khẩu".'),
+  mkCase('TC-003','Để trống mật khẩu.\nBấm "Đăng nhập".','Nút không gửi yêu cầu và ô Mật khẩu báo bắt buộc.'),
+  mkCase('TC-004','Nhập tài khoản kiểm thử đúng.\nBấm "Đăng nhập".','Vào Trang chủ, góc trên hiện tên "Tester".'),
+  mkCase('TC-005','Bấm "Quên mật khẩu".','Hiện màn hình nhập số điện thoại nhận mã.'),
+  mkCase('TC-006','Mở tab "Tài khoản" và bấm "Đăng xuất".','Quay về màn hình đăng nhập.'),
+];
+
+// Kết quả giả cho từng case khi mô phỏng chạy.
+const OUTCOMES = {
+  'TC-001':['ok','Thấy tiêu đề "Đăng nhập" cùng hai ô Số điện thoại và Mật khẩu.'],
+  'TC-002':['ng','Sau khi bấm Đăng nhập, màn hình đứng yên, không có thông báo lỗi nào.'],
+  'TC-003':['ok','Ô Mật khẩu hiện chữ đỏ "Bắt buộc", không chuyển màn hình.'],
+  'TC-004':['unknown','Đã vào Trang chủ nhưng góc trên chỉ hiện ảnh đại diện, không đọc được tên.'],
+  'TC-005':['ok','Hiện màn hình "Quên mật khẩu" có ô nhập số điện thoại.'],
+  'TC-006':['error','Quá 10 phút. Tác vụ đã bị dừng.'],
+};
+
+let theme = 'light';
+try { if (matchMedia('(prefers-color-scheme: dark)').matches) theme = 'dark'; } catch (e) {}
+
+const S = {};
+let timer = null;
+
+function reset() {
+  clearInterval(timer);
+  Object.assign(S, {
+    view:'projects', pid:'shop', sid:'login', dialog:null,
+    projects:[
+      {id:'shop', name:'App Bán hàng', desc:'Ứng dụng đặt hàng cho khách', suites:[
+        {id:'login', name:'Đăng nhập', cases:loginCases(), last:'27/11 14:02 · Flash', tally:{ok:4,ng:1,unknown:1,error:0}},
+        {id:'cart', name:'Giỏ hàng', cases:[mkCase('TC-001','Thêm một sản phẩm vào giỏ.','Số trên biểu tượng giỏ là 1.')], busy:{device:'r1', done:1, total:9}},
+        {id:'pay', name:'Thanh toán', cases:[]},
+      ]},
+      {id:'ship', name:'App Giao hàng', desc:'Dành cho tài xế', suites:[{id:'order', name:'Nhận đơn', cases:[mkCase('TC-001','Mở app, bấm "Nhận đơn".','Đơn chuyển sang "Đang giao".')]}]},
+      {id:'admin', name:'App Quản lý', desc:'Chưa có test suite', suites:[]},
+    ],
+    device:'sony', mode:'flash', appSource:'package', pkg:'com.example.shop', apk:null, upload:null,
+    grant:false, between:'keep', video:false, showScreen:true, run:null, history:'latest',
+  });
+  seedResults();
+}
+
+function seedResults() {
+  const codes = Object.keys(OUTCOMES);
+  S.run = {status:'finished', items:codes.map((code, i) => {
+    const o = i === 5 ? ['ok','Màn hình quay về trang đăng nhập.'] : OUTCOMES[code];
+    return {code, status:'done', result:o[0], reason:o[1], seconds:40 + i * 11};
+  })};
+}
+
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const project = () => S.projects.find(p => p.id === S.pid);
+const suite = () => project()?.suites.find(s => s.id === S.sid);
+const device = id => DEVICES.find(d => d.id === id);
+const isActive = () => S.run && ['preparing','running'].includes(S.run.status);
+const LABEL = {ok:'OK', ng:'NG', unknown:'Chưa xác định', error:'Lỗi'};
+const resultBadge = r => r ? `<span class="badge ${r}">${LABEL[r]}</span>` : '<span class="muted">—</span>';
+const tallyOf = items => items.reduce((t, i) => (i.result && t[i.result]++, t), {ok:0,ng:0,unknown:0,error:0});
+const tallyHtml = t => ['ok','ng','unknown','error'].filter(k => t[k] || k === 'ok' || k === 'ng')
+  .map(k => `<span class="badge ${k}">${t[k]} ${LABEL[k]}</span>`).join(' ');
+
+function activeRuns() {
+  const list = [];
+  S.projects.forEach(p => p.suites.forEach(s => {
+    if (s.busy) list.push({pid:p.id, sid:s.id, name:s.name, ...s.busy});
+    else if (s.id === 'login' && isActive()) list.push({pid:p.id, sid:s.id, name:s.name, device:S.run.device,
+      done:S.run.items.filter(i => i.status === 'done').length, total:S.run.items.length});
+  }));
+  return list;
+}
+
+function activeStrip() {
+  const runs = activeRuns();
+  if (!runs.length) return '';
+  return `<div class="active"><strong>Đang chạy (${runs.length})</strong>${runs.map(r => `
+    <span class="chip">${esc(r.name)} · ${esc(device(r.device).name)} · <b>${r.done}/${r.total}</b>
+      <button class="ghost" data-a="open-suite" data-p="${r.pid}" data-s="${r.sid}">Mở</button>
+      <button class="ghost danger" data-a="stop-run" data-s="${r.sid}">Dừng</button></span>`).join('')}</div>`;
+}
+
+function viewProjects() {
+  return `<div class="head"><div><h1>Test Plan</h1><p class="sub">Quản lý test case và chạy trên điện thoại.</p></div>
+    <button class="primary" data-a="new-project">+ Thêm project</button></div>
+  ${activeStrip()}
+  <div class="grid">${S.projects.map(p => {
+    const cases = p.suites.reduce((n, s) => n + s.cases.length, 0);
+    const running = activeRuns().filter(r => r.pid === p.id).length;
+    return `<article class="panel pcard" data-a="open-project" data-p="${p.id}" tabindex="0">
+      <header><h3>${esc(p.name)}</h3><button class="ghost danger" data-a="del-project" data-p="${p.id}" aria-label="Xoá project">Xoá</button></header>
+      <p>${esc(p.desc)}</p>
+      <div class="stats"><span class="badge">${p.suites.length} suite</span><span class="badge">${cases} test case</span>
+      ${running ? `<span class="badge run">● ${running} đang chạy</span>` : ''}</div></article>`;
+  }).join('')}<button class="newcard" data-a="new-project">+ Thêm project</button></div>`;
+}
+
+function viewProject() {
+  const p = project();
+  const rows = p.suites.map(s => {
+    const live = activeRuns().find(r => r.sid === s.id && r.pid === p.id);
+    return `<tr class="click" data-a="open-suite" data-p="${p.id}" data-s="${s.id}" tabindex="0">
+      <td><b>${esc(s.name)}</b></td><td>${s.cases.length}</td>
+      <td>${live ? `<span class="badge run">● ${esc(device(live.device).name)} · ${live.done}/${live.total}</span>` : '<span class="muted">—</span>'}</td>
+      <td class="nowrap">${s.last ? esc(s.last) : '<span class="muted">Chưa chạy</span>'}</td>
+      <td>${s.tally ? tallyHtml(s.tally) : '<span class="muted">—</span>'}</td>
+      <td class="nowrap"><button class="ghost" data-a="open-suite" data-p="${p.id}" data-s="${s.id}">Mở</button>
+      <button class="ghost danger" data-a="del-suite" data-s="${s.id}" ${live ? 'disabled title="Suite đang chạy"' : ''}>Xoá</button></td></tr>`;
+  }).join('');
+  return `<div class="crumbs"><button class="link" data-a="home">Test Plan</button> / <span>${esc(p.name)}</span></div>
+  <div class="head"><div><h1>${esc(p.name)}</h1><p class="sub">${esc(p.desc)}</p></div><button class="primary" data-a="new-suite">+ Thêm test suite</button></div>
+  ${activeStrip()}
+  <div class="panel tablewrap">${p.suites.length ? `<table style="min-width:720px"><thead><tr><th>Tên suite</th><th>Số case</th><th>Đang chạy</th><th>Lần chạy gần nhất</th><th>Kết quả</th><th></th></tr></thead><tbody>${rows}</tbody></table>`
+    : '<p style="padding:30px;text-align:center" class="muted">Chưa có test suite. Bấm “+ Thêm test suite” để bắt đầu.</p>'}</div>`;
+}
+
+function blocker() {
+  const s = suite();
+  if (!s.cases.length) return 'Suite chưa có test case.';
+  if (s.busy) return `Suite này đang chạy trên ${device(s.busy.device).name}.`;
+  if (device(S.device).bad) return 'Điện thoại chưa cho phép gỡ lỗi USB (unauthorized).';
+  const other = activeRuns().find(r => r.device === S.device && r.sid !== s.id);
+  if (other) return `Điện thoại đang chạy suite “${other.name}”. Chọn máy khác.`;
+  if (S.appSource === 'package' && !/^[A-Za-z]\w*(\.\w+)+$/.test(S.pkg)) return 'Nhập tên package hợp lệ, ví dụ com.example.app.';
+  if (S.appSource === 'apk' && !S.apk) return 'Chọn file APK và chờ tải lên xong.';
+  if (S.between === 'kill' && S.appSource === 'none') return 'Muốn tắt ứng dụng giữa các case, hãy chọn Package hoặc File APK.';
+  return '';
+}
+
+const radio = (name, value, label, off) => `<label><input type="radio" name="${name}" value="${value}" data-m="${name}" ${S[name] === value ? 'checked' : ''} ${off ? 'disabled' : ''}>${label}</label>`;
+
+function appInput() {
+  if (S.appSource === 'package') return `<div class="row"><label>Package <input type="text" id="pkg" data-m="pkg" value="${esc(S.pkg)}" size="30" placeholder="com.example.app"></label><span class="muted small">Ứng dụng phải được cài sẵn trên máy.</span></div>`;
+  if (S.appSource === 'apk') {
+    if (S.upload !== null) return `<div class="apk"><b>Đang tải shop-release.apk…</b><div class="bar" style="flex:1;min-width:120px"><i style="width:${S.upload}%"></i></div><span>${S.upload}%</span></div>`;
+    return S.apk ? `<div class="apk"><div><b>Shop</b> · com.example.shop<br><span class="muted small">shop-release.apk · phiên bản 2.4.0 (240) · 48,2 MB</span></div>
+      <label><input type="checkbox" data-m="grant" ${S.grant ? 'checked' : ''}>Cấp sẵn quyền khi cài</label>
+      <button data-a="clear-apk">Chọn file khác</button></div>`
+      : '<div class="apk"><button data-a="pick-apk">Chọn file APK…</button><span class="muted small">Kéo thả file vào đây · chỉ .apk, tối đa 500 MB · cài một lần trước case đầu</span></div>';
+  }
+  return '<span class="muted small">Tác nhân tự tìm ứng dụng theo nội dung Step.</span>';
+}
+
+function progress() {
+  const r = S.run;
+  if (!r) return '';
+  if (r.status === 'preparing') return `<div class="note"><b>Đang cài đặt</b> shop-release.apk lên ${esc(device(r.device).name)}…
+    <div class="bar" style="margin:6px 0"><i style="width:40%"></i></div><span class="small muted">Nếu đợi lâu, hãy xem điện thoại có hộp thoại xác nhận cài đặt không.</span></div>`;
+  if (r.status === 'failed') return `<div class="note err"><b>Không cài được ứng dụng.</b> INSTALL_FAILED_UPDATE_INCOMPATIBLE: máy đã có ứng dụng này với chữ ký khác.<br>
+    ARTEMIS không tự gỡ vì sẽ mất dữ liệu. Hãy tự gỡ ứng dụng trên máy rồi chạy lại. Không test case nào được chạy.</div>`;
+  const done = r.items.filter(i => i.status === 'done').length;
+  const title = {running:'Đang chạy', finished:'Đã chạy xong', cancelled:'Đã dừng'}[r.status];
+  return `<div><div class="row" style="justify-content:space-between;margin-bottom:6px"><span><b>${title}: ${done}/${r.items.length}</b>&nbsp; ${tallyHtml(tallyOf(r.items))}</span>
+    <label><input type="checkbox" data-m="showScreen" ${S.showScreen ? 'checked' : ''}>Hiện màn hình</label></div>
+    <div class="bar" role="progressbar" aria-valuenow="${done}" aria-valuemax="${r.items.length}"><i style="width:${done / r.items.length * 100}%"></i></div></div>`;
+}
+
+const STATUS = {waiting:['Chờ',''], dispatched:['● Đang chạy','run'], done:['Xong',''], cancelled:['Đã huỷ',''], never:['Chưa chạy',''], edited:['Đã sửa, chưa chạy lại','unknown']};
+
+function viewSuite() {
+  const p = project(), s = suite(), own = s.id === 'login' && p.id === 'shop';
+  const run = own ? S.run : null;
+  const active = own && isActive();
+  const why = blocker();
+  const rows = s.cases.map((c, i) => {
+    const item = run?.items.find(x => x.code === c.code);
+    const st = c.edited ? 'edited' : item ? item.status : 'never';
+    const shown = c.edited ? null : item;
+    return `<tr class="click ${st === 'dispatched' ? 'running' : ''}" data-a="detail" data-i="${i}" tabindex="0">
+      <td class="nowrap"><b>${esc(c.code)}</b></td>
+      <td><div class="clamp">${esc(c.step)}</div></td>
+      <td><div class="clamp">${esc(c.expected)}</div></td>
+      <td class="st"><span class="badge ${STATUS[st][1]}" ${st === 'edited' ? 'style="white-space:normal"' : ''}>${STATUS[st][0]}</span>${st === 'dispatched' ? `<div class="small muted">00:${String(item.seconds).padStart(2,'0')}</div>` : ''}</td>
+      <td>${shown?.result ? resultBadge(shown.result) : `<span class="muted dash">—</span><span class="fold"><span class="badge ${STATUS[st][1]}">${STATUS[st][0]}</span></span>`}</td>
+      <td><div class="clamp">${st === 'dispatched' ? '<i class="muted">Bước 4: bấm nút trên màn hình…</i>' : esc(shown?.reason || '')}</div></td>
+      <td class="nowrap acts"><button class="ghost" data-a="edit-case" data-i="${i}" aria-label="Sửa ${esc(c.code)}">Sửa</button><button class="ghost danger" data-a="del-case" data-i="${i}" aria-label="Xoá ${esc(c.code)}">Xoá</button></td></tr>`;
+  }).join('');
+  const lock = active ? 'disabled' : '';
+  return `<div class="crumbs"><button class="link" data-a="home">Test Plan</button> / <button class="link" data-a="open-project" data-p="${p.id}">${esc(p.name)}</button> / <span>${esc(s.name)}</span></div>
+  <div class="head"><h1>${esc(s.name)}</h1><span class="muted">${s.cases.length} test case</span></div>
+  ${activeStrip()}
+  <section class="panel runpanel" aria-label="Chạy test suite">
+    <fieldset class="row" ${lock}>
+      <label>Điện thoại <select data-m="device">${DEVICES.map(d => {
+        const used = activeRuns().find(r => r.device === d.id && r.sid !== s.id);
+        return `<option value="${d.id}" ${S.device === d.id ? 'selected' : ''}>${esc(d.name)} — ${used ? 'đang chạy ' + esc(used.name) : d.note}</option>`; }).join('')}</select></label>
+      <label>Mode <select data-m="mode"><option value="flash" ${S.mode === 'flash' ? 'selected' : ''}>Flash</option><option value="pro" ${S.mode === 'pro' ? 'selected' : ''}>Pro</option></select></label>
+      <label><input type="checkbox" data-m="video" ${S.video ? 'checked' : ''}>Lưu video</label>
+      <span class="badge" title="Ai chấm OK/NG">${S.mode === 'flash' ? 'Tác nhân tự đánh giá' : 'Checker đánh giá'}</span>
+    </fieldset>
+    <fieldset ${lock}><legend>Ứng dụng</legend>${radio('appSource','none','Không chỉ định')}${radio('appSource','package','Package')}${radio('appSource','apk','File APK')}</fieldset>
+    <fieldset ${lock} style="display:block">${appInput()}</fieldset>
+    <fieldset ${lock}><legend>Giữa các case</legend>${radio('between','keep','Để nguyên')}${radio('between','kill','Tắt hẳn ứng dụng', S.appSource === 'none')}
+      <span class="muted small">${S.between === 'kill' ? 'Tắt trước mỗi case, kể cả case đầu. Không xoá dữ liệu.' : 'Case sau tiếp tục từ màn hình của case trước.'}</span></fieldset>
+    <div class="row">
+      ${active ? '<button class="danger" data-a="stop-run" data-s="login">■ Dừng</button>' : `<button class="primary" data-a="confirm-run" ${why ? 'disabled' : ''}>▶ RUN</button>`}
+      ${!active && why ? `<span class="small" style="color:var(--warn)">${esc(why)}</span>` : ''}
+    </div>
+    ${progress()}
+  </section>
+  <div class="split">
+    <div class="panel tablewrap">${s.cases.length ? `<table class="cases"><colgroup><col class="c-id"><col class="c-step"><col class="c-exp"><col class="c-status st"><col class="c-result"><col><col class="c-actions"></colgroup>
+      <thead><tr><th>ID</th><th>Step</th><th>Expected</th><th class="st">Trạng thái</th><th>Result</th><th>Reason</th><th></th></tr></thead><tbody>${rows}</tbody></table>`
+      : '<p style="padding:30px;text-align:center" class="muted">Chưa có test case. Thêm từng case hoặc nhập từ Excel.</p>'}</div>
+    ${active && S.run.status === 'running' && S.showScreen ? `<aside class="panel live"><b>${esc(device(S.run.device).name)}</b><div class="screen">Màn hình trực tiếp<br>(chỉ xem)</div><div class="small muted">Dùng lại Live View hiện có.</div></aside>` : ''}
+  </div>
+  <div class="tools"><button class="primary" data-a="new-case">+ Thêm test case</button><button data-a="import">Nhập Excel</button><button data-a="export" ${s.cases.length ? '' : 'disabled'}>Xuất Excel</button><button data-a="template">Tải mẫu</button>
+    <label class="right">Lịch sử <select aria-label="Lịch sử chạy"><option>Lượt mới nhất</option><option>27/11 14:02 · Flash · Sony A204SO</option><option>26/11 17:40 · Pro · :5555</option></select></label></div>`;
+}
+
+function dialogHtml() {
+  const d = S.dialog;
+  if (!d) return '';
+  const close = '<button data-a="close">Đóng</button>';
+  const wrap = (title, body, actions) => `<div class="overlay"><div class="dialog" role="dialog" aria-modal="true" aria-label="${esc(title)}"><h2>${esc(title)}</h2>${body}<footer>${actions}</footer></div></div>`;
+  const err = d.error ? `<div class="note err">${esc(d.error)}</div>` : '';
+  if (d.type === 'name') return wrap(d.kind === 'project' ? 'Thêm project' : 'Thêm test suite',
+    `<label class="field">Tên *<input type="text" id="f-name" maxlength="80"></label>${d.kind === 'project' ? '<label class="field">Mô tả<input type="text" id="f-desc" maxlength="200"></label>' : ''}${err}`,
+    '<button data-a="close">Huỷ</button><button class="primary" data-a="save-name">Thêm</button>');
+  if (d.type === 'case') {
+    const c = d.index === null ? {code:'', step:'', expected:''} : suite().cases[d.index];
+    return wrap(d.index === null ? 'Thêm test case' : `Sửa ${c.code}`,
+      `<label class="field">ID<input type="text" id="f-code" maxlength="40" value="${esc(c.code)}" placeholder="Để trống để tự sinh"></label>
+       <label class="field">Step *<textarea id="f-step" rows="4" maxlength="4000" placeholder="Mỗi bước một dòng. Ghi rõ điểm bắt đầu, ví dụ: Mở app X.">${esc(c.step)}</textarea></label>
+       <label class="field">Expected *<textarea id="f-expected" rows="3" maxlength="4000" placeholder="Điều quan sát được trên màn hình khi đạt.">${esc(c.expected)}</textarea></label>
+       <p class="small muted">Nội dung được gửi tới mô hình và lưu trong log. Chỉ dùng tài khoản kiểm thử.</p>${err}`,
+      '<button data-a="close">Huỷ</button><button class="primary" data-a="save-case">Lưu</button>');
+  }
+  if (d.type === 'delete') return wrap(d.title, `<p>${esc(d.text)}</p>`, '<button data-a="close">Huỷ</button><button class="danger" data-a="do-delete">Xoá</button>');
+  if (d.type === 'run') {
+    const s = suite();
+    const app = S.appSource === 'apk' ? 'Cài shop-release.apk · com.example.shop · 2.4.0 (240)' : S.appSource === 'package' ? S.pkg : 'Không chỉ định';
+    return wrap('Chạy test suite', `<dl><dt>Suite</dt><dd>${esc(s.name)} · ${s.cases.length} case, chạy lần lượt</dd><dt>Điện thoại</dt><dd>${esc(device(S.device).name)}</dd>
+      <dt>Mode</dt><dd>${S.mode === 'flash' ? 'Flash · tác nhân tự đánh giá' : 'Pro · checker đánh giá'}</dd><dt>Ứng dụng</dt><dd>${esc(app)}${S.appSource === 'apk' && S.grant ? '\nCấp sẵn quyền khi cài' : ''}</dd>
+      <dt>Giữa các case</dt><dd>${S.between === 'kill' ? 'Tắt hẳn ứng dụng' : 'Để nguyên — một case hỏng có thể làm lệch các case sau'}</dd><dt>Video</dt><dd>${S.video ? 'Có lưu' : 'Không lưu'}</dd></dl>
+      <div class="note warn">Mỗi test case là một lần chạy tác nhân. Chi phí gọi mô hình tăng theo số case.</div>`,
+      '<button data-a="close">Huỷ</button><button class="primary" data-a="start-run">Bắt đầu chạy</button>');
+  }
+  if (d.type === 'detail') {
+    const c = suite().cases[d.index];
+    const item = suite().id === 'login' && !c.edited ? S.run?.items.find(x => x.code === c.code) : null;
+    return wrap(c.code, `<dl><dt>Step</dt><dd>${esc(c.step)}</dd><dt>Expected</dt><dd>${esc(c.expected)}</dd><dt>Result</dt><dd>${resultBadge(item?.result)}</dd>
+      <dt>Reason</dt><dd>${esc(item?.reason || '—')}</dd><dt>Nguồn chấm</dt><dd>${item?.result ? 'Tác nhân tự đánh giá' : '—'}</dd><dt>Thời gian</dt><dd>${item?.result ? item.seconds + ' giây' : '—'}</dd></dl>`,
+      `${item?.result ? '<button data-a="session">Chi tiết trong Workspace ↗</button>' : ''}${close}`);
+  }
+  if (d.type === 'import') {
+    const bad = d.bad;
+    return wrap('Nhập Excel — xem trước', `<p><b>${bad ? 'login-cases-loi.xlsx' : 'login-cases.xlsx'}</b></p>
+      <fieldset style="margin-bottom:12px"><label><input type="radio" name="imp" value="merge" data-a="imp-mode" ${d.mode === 'merge' ? 'checked' : ''}>Gộp (giữ case không có trong file)</label>
+      <label><input type="radio" name="imp" value="replace" data-a="imp-mode" ${d.mode === 'replace' ? 'checked' : ''}>Thay toàn bộ</label></fieldset>
+      <div class="stats" style="margin-bottom:12px"><span class="badge ok">Thêm 2</span><span class="badge run">Cập nhật 1</span><span class="badge">Không đổi 3</span>${d.mode === 'replace' ? '<span class="badge error">Xoá 2</span>' : ''}</div>
+      ${bad ? '<div class="note err"><b>File có 2 lỗi, chưa nhập dòng nào.</b><br>Dòng 5: thiếu Expected.<br>Dòng 9: ID “TC-002” bị trùng trong file.</div>'
+        : d.mode === 'replace' ? '<div class="note warn">2 case không có trong file sẽ bị xoá. Lịch sử chạy vẫn còn. Nên xuất suite ra trước.</div>' : '<div class="note">Result và Reason trong file được bỏ qua.</div>'}`,
+      `<button data-a="imp-toggle">${bad ? 'Xem mẫu file hợp lệ' : 'Xem mẫu file có lỗi'}</button><button data-a="close">Huỷ</button><button class="primary" data-a="imp-apply" ${bad ? 'disabled' : ''}>Nhập</button>`);
+  }
+  return wrap('Bản thiết kế', `<p>${esc(d.text)}</p>`, close);
+}
+
+function render() {
+  const focused = document.activeElement?.id, caret = document.activeElement?.selectionStart;
+  root.dataset.theme = theme;
+  document.documentElement.classList.toggle('dark', theme === 'dark');
+  root.innerHTML = `<div class="mockbar"><b>Bản thiết kế · dữ liệu mẫu</b><span>Xem nhanh:</span>
+      <button data-q="projects">Project</button><button data-q="project">Suite</button><button data-q="suite">Test case</button>
+      <button data-q="installing">Đang cài APK</button><button data-q="running">Đang chạy</button><button data-q="failed">Cài lỗi</button><button data-q="import">Nhập Excel</button>
+      <span class="right"><button data-q="theme">${theme === 'dark' ? 'Giao diện sáng' : 'Giao diện tối'}</button> <button data-q="reset">Làm lại</button></span></div>
+    <nav class="nav" aria-label="Điều hướng"><span>Home</span><span>Workspace</span><span>Remote Phone</span><span>Phone Farm</span><span class="on">Test Plan</span><span>Task Schedule</span><span>Settings</span></nav>
+    ${S.view === 'projects' ? viewProjects() : S.view === 'project' ? viewProject() : viewSuite()}${dialogHtml()}`;
+  if (focused) { const el = document.getElementById(focused); if (el) { el.focus(); if (caret != null) el.setSelectionRange(caret, caret); } }
+}
+
+function startRun(preparing) {
+  clearInterval(timer);
+  S.run = {status:preparing ? 'preparing' : 'running', device:S.device, items:suite().cases.map(c => ({code:c.code, status:'waiting', result:null, reason:'', seconds:0}))};
+  suite().cases.forEach(c => delete c.edited);
+  if (!preparing) S.run.items[0].status = 'dispatched';
+  S.dialog = null;
+  let ticks = 0;
+  timer = setInterval(() => {
+    const r = S.run;
+    ticks++;
+    if (r.status === 'preparing') {
+      if (ticks >= 4) { r.status = 'running'; r.items[0].status = 'dispatched'; ticks = 0; render(); }
+      return;
+    }
+    const cur = r.items.find(i => i.status === 'dispatched');
+    if (!cur) return;
+    cur.seconds = Math.min(59, cur.seconds + 7);
+    if (ticks >= 4) {
+      ticks = 0;
+      const o = OUTCOMES[cur.code] || ['ok','Màn hình đúng như Expected.'];
+      Object.assign(cur, {status:'done', result:o[0], reason:o[1]});
+      const next = r.items.find(i => i.status === 'waiting');
+      if (next) next.status = 'dispatched';
+      else {
+        r.status = 'finished'; clearInterval(timer);
+        const s = S.projects[0].suites[0];
+        s.last = 'Vừa xong · ' + (S.mode === 'flash' ? 'Flash' : 'Pro'); s.tally = tallyOf(r.items);
+      }
+    }
+    // Không vẽ lại khi đang mở hộp thoại, để không mất chữ đang gõ.
+    if (!S.dialog) render();
+  }, 900);
+  render();
+}
+
+function goSuite(pid, sid) { Object.assign(S, {view:'suite', pid, sid, dialog:null}); }
+
+function quick(name) {
+  if (name === 'theme') { theme = theme === 'dark' ? 'light' : 'dark'; return render(); }
+  reset();
+  if (name === 'project') S.view = 'project';
+  if (['suite','installing','running','failed','import'].includes(name)) goSuite('shop','login');
+  if (name === 'installing' || name === 'failed') { S.appSource = 'apk'; S.apk = true; }
+  if (name === 'running') { S.between = 'kill'; startRun(false); S.run.items.slice(0,2).forEach(i => { const o = OUTCOMES[i.code]; Object.assign(i, {status:'done', result:o[0], reason:o[1]}); }); S.run.items[2].status = 'dispatched'; }
+  if (name === 'installing') { startRun(true); clearInterval(timer); }
+  if (name === 'failed') S.run = {status:'failed', items:suite().cases.map(c => ({code:c.code, status:'done', result:'error', reason:'Không cài được ứng dụng: INSTALL_FAILED_UPDATE_INCOMPATIBLE', seconds:0}))};
+  if (name === 'import') S.dialog = {type:'import', mode:'merge', bad:false};
+  render();
+}
+
+root.addEventListener('click', e => {
+  const q = e.target.closest('[data-q]');
+  if (q) return quick(q.dataset.q);
+  const el = e.target.closest('[data-a]');
+  if (!el || el.disabled) return;
+  const {a, p, s, i} = el.dataset;
+  const info = text => { S.dialog = {type:'info', text}; };
+  if (a === 'home') S.view = 'projects';
+  else if (a === 'open-project') Object.assign(S, {view:'project', pid:p});
+  else if (a === 'open-suite') goSuite(p, s);
+  else if (a === 'new-project') S.dialog = {type:'name', kind:'project'};
+  else if (a === 'new-suite') S.dialog = {type:'name', kind:'suite'};
+  else if (a === 'save-name') {
+    const name = document.getElementById('f-name').value.trim();
+    const list = S.dialog.kind === 'project' ? S.projects : project().suites;
+    const desc = document.getElementById('f-desc')?.value.trim() || '';
+    if (!name || list.some(x => x.name.toLowerCase() === name.toLowerCase())) {
+      S.dialog.error = name ? 'Tên này đã có.' : 'Cần nhập tên.';
+    } else {
+      list.push(S.dialog.kind === 'project' ? {id:'p' + Date.now(), name, desc, suites:[]} : {id:'s' + Date.now(), name, cases:[]});
+      S.dialog = null;
+    }
+  }
+  else if (a === 'del-project') {
+    const t = S.projects.find(x => x.id === p);
+    if (activeRuns().some(r => r.pid === p)) info('Không xoá được project đang có suite chạy. Hãy dừng lượt chạy trước.');
+    else S.dialog = {type:'delete', title:'Xoá project?', text:`“${t.name}” gồm ${t.suites.length} suite và ${t.suites.reduce((n, x) => n + x.cases.length, 0)} test case sẽ bị xoá. Phiên trong History được giữ lại.`, run:() => S.projects.splice(S.projects.indexOf(t), 1)};
+  }
+  else if (a === 'del-suite') {
+    const t = project().suites.find(x => x.id === s);
+    S.dialog = {type:'delete', title:'Xoá test suite?', text:`“${t.name}” gồm ${t.cases.length} test case sẽ bị xoá.`, run:() => project().suites.splice(project().suites.indexOf(t), 1)};
+  }
+  else if (a === 'new-case') S.dialog = {type:'case', index:null};
+  else if (a === 'edit-case') S.dialog = {type:'case', index:Number(i)};
+  else if (a === 'del-case') { const t = suite().cases[i]; S.dialog = {type:'delete', title:`Xoá ${t.code}?`, text:'Lịch sử các lượt chạy trước vẫn giữ nội dung case này.', run:() => suite().cases.splice(suite().cases.indexOf(t), 1)}; }
+  else if (a === 'do-delete') { S.dialog.run(); S.dialog = null; }
+  else if (a === 'save-case') {
+    const v = id => document.getElementById(id).value.trim();
+    const cases = suite().cases, index = S.dialog.index;
+    let code = v('f-code'); const step = v('f-step'), expected = v('f-expected');
+    if (!code) { let n = 1; while (cases.some(c => c.code === 'TC-' + String(n).padStart(3,'0'))) n++; code = 'TC-' + String(n).padStart(3,'0'); }
+    const dup = cases.some((c, k) => k !== index && c.code.toLowerCase() === code.toLowerCase());
+    if (!step || !expected || dup) {
+      // Giữ nguyên chữ đang gõ: chỉ chèn thông báo, không vẽ lại.
+      const dlg = root.querySelector('.dialog'); dlg.querySelector('.note.err')?.remove();
+      dlg.querySelector('footer').insertAdjacentHTML('beforebegin', `<div class="note err">${dup ? 'ID này đã có trong suite.' : 'Cần nhập cả Step và Expected.'}</div>`);
+      return;
+    }
+    if (index === null) cases.push({code, step, expected});
+    else {
+      const old = cases[index];
+      const changed = old.step !== step || old.expected !== expected || old.code !== code;
+      cases[index] = {code, step, expected, edited:old.edited || changed};
+    }
+    S.dialog = null;
+  }
+  else if (a === 'detail') S.dialog = {type:'detail', index:Number(i)};
+  else if (a === 'confirm-run') S.dialog = {type:'run'};
+  else if (a === 'start-run') {
+    if (S.sid !== 'login') info('Bản thiết kế chỉ mô phỏng chạy ở suite “Đăng nhập”.');
+    else return startRun(S.appSource === 'apk');
+  }
+  else if (a === 'stop-run') {
+    if (s === 'login' && isActive()) { clearInterval(timer); S.run.status = 'cancelled'; S.run.items.forEach(x => { if (x.status !== 'done') x.status = 'cancelled'; }); }
+    else S.projects.forEach(x => x.suites.forEach(y => { if (y.id === s) delete y.busy; }));
+  }
+  else if (a === 'pick-apk') {
+    S.upload = 0; const t = setInterval(() => { if (S.upload === null) return clearInterval(t); S.upload += 20; if (S.upload >= 100) { clearInterval(t); S.upload = null; S.apk = true; } render(); }, 250);
+  }
+  else if (a === 'clear-apk') S.apk = null;
+  else if (a === 'import') S.dialog = {type:'import', mode:'merge', bad:false};
+  else if (a === 'imp-mode') S.dialog.mode = el.value;
+  else if (a === 'imp-toggle') S.dialog.bad = !S.dialog.bad;
+  else if (a === 'imp-apply') info('Ở bản thật, suite được cập nhật trong một giao dịch. Bản thiết kế không đọc file.');
+  else if (a === 'export') info('Tải về App Bán hàng_Đăng nhập_20261127-1402.xlsx — sheet TestCases (ID, Step, Expected, Result, Reason, Status) và sheet Info.');
+  else if (a === 'template') info('Tải về file mẫu: sheet TestCases chỉ có dòng tiêu đề, sheet Guide có hướng dẫn và ví dụ.');
+  else if (a === 'session') info('Ở bản thật, liên kết này mở phiên của test case trong Workspace.');
+  else if (a === 'close') S.dialog = null;
+  render();
+});
+
+root.addEventListener('change', e => {
+  const key = e.target.dataset.m;
+  if (!key || key === 'pkg') return;
+  S[key] = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+  if (key === 'appSource' && S.appSource === 'none') S.between = 'keep';
+  render();
+});
+root.addEventListener('input', e => { if (e.target.dataset.m === 'pkg') { S.pkg = e.target.value.trim(); render(); } });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && S.dialog) { S.dialog = null; render(); }
+  if (e.key === 'Enter' && e.target.matches('.pcard, tr.click')) e.target.click();
+});
+
+reset();
+render();
+})();
+</script>
+</body>
+</html>

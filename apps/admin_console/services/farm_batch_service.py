@@ -15,6 +15,7 @@ from typing import Any
 import uuid
 
 from artemis.runtime import DeviceExecutionLock, device_pool
+from artemis.utils.video import detect_video_tools_enabled
 
 try:
     from admin_console.core.state import state
@@ -69,6 +70,7 @@ class FarmBatchService:
         sessions=session_repo,
         outcome=farm_verdict.load_outcome,
         reason=farm_verdict.failure_reason,
+        can_record=detect_video_tools_enabled,
         clock=time.time,
         launch_interval: float = LAUNCH_INTERVAL_SECONDS,
     ):
@@ -80,6 +82,7 @@ class FarmBatchService:
         self.sessions = sessions
         self.outcome = outcome
         self.reason = reason
+        self.can_record = can_record
         self.clock = clock
         self.launch_interval = launch_interval
         self._last_launch = float("-inf")
@@ -142,6 +145,8 @@ class FarmBatchService:
             raise FarmError(422, "A prompt is required")
         if not serials or len(set(serials)) != len(serials):
             raise FarmError(422, "Select at least one device, each only once")
+        if request.get("record_video") and not self.can_record():
+            raise FarmError(422, "Saving video needs scrcpy and ffmpeg on the server")
         async with self.lock:
             if self.repo.active() is not None:
                 raise FarmError(409, "A Phone Farm batch is already running")
@@ -316,6 +321,7 @@ class FarmBatchService:
                 verification_level=batch.get("verification_level"),
                 explorer_mode=batch.get("explorer_mode"),
                 locked_app_package=batch.get("locked_app_package"),
+                record_video=bool(batch.get("record_video")),
                 device_serial=item["device_serial"],
                 require_explicit_device=True,
                 ingress="farm",

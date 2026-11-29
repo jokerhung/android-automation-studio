@@ -234,6 +234,7 @@ class StorageManager:
                     id TEXT PRIMARY KEY, goal TEXT NOT NULL, profile TEXT NOT NULL,
                     verification_level TEXT, explorer_mode TEXT, locked_app_package TEXT,
                     max_parallel INTEGER NOT NULL, status TEXT NOT NULL,
+                    record_video INTEGER NOT NULL DEFAULT 0,
                     created_at REAL NOT NULL, finished_at REAL
                 );
                 CREATE UNIQUE INDEX IF NOT EXISTS uq_farm_active_batch
@@ -247,6 +248,73 @@ class StorageManager:
                 );
                 CREATE INDEX IF NOT EXISTS idx_farm_items_session ON farm_batch_items(session_id);
             """)
+
+            # Test Plan: projects, suites and cases, and the runs of a suite.
+            # Results live on the run items, which keep a copy of each case, so
+            # editing or deleting a case never rewrites history. ``*_key`` columns
+            # hold the case-folded name, which SQLite cannot compare for non-ASCII.
+            conn.executescript("""
+                CREATE TABLE IF NOT EXISTS tp_projects (
+                    id TEXT PRIMARY KEY, name TEXT NOT NULL, name_key TEXT NOT NULL UNIQUE,
+                    description TEXT NOT NULL DEFAULT '', created_at REAL NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS tp_suites (
+                    id TEXT PRIMARY KEY, project_id TEXT NOT NULL, name TEXT NOT NULL,
+                    name_key TEXT NOT NULL, app_package TEXT,
+                    next_case_number INTEGER NOT NULL DEFAULT 1,
+                    revision INTEGER NOT NULL DEFAULT 0, created_at REAL NOT NULL,
+                    UNIQUE(project_id, name_key),
+                    FOREIGN KEY(project_id) REFERENCES tp_projects(id)
+                );
+                CREATE TABLE IF NOT EXISTS tp_cases (
+                    id TEXT PRIMARY KEY, suite_id TEXT NOT NULL, code TEXT NOT NULL,
+                    code_key TEXT NOT NULL, step TEXT NOT NULL, expected TEXT NOT NULL,
+                    position INTEGER NOT NULL, created_at REAL NOT NULL, updated_at REAL NOT NULL,
+                    UNIQUE(suite_id, code_key),
+                    FOREIGN KEY(suite_id) REFERENCES tp_suites(id)
+                );
+                CREATE TABLE IF NOT EXISTS tp_runs (
+                    id TEXT PRIMARY KEY, suite_id TEXT NOT NULL, device_serial TEXT NOT NULL,
+                    profile TEXT NOT NULL, record_video INTEGER NOT NULL DEFAULT 0,
+                    between_cases TEXT NOT NULL, app_source TEXT NOT NULL, app_package TEXT,
+                    apk_id TEXT, apk_filename TEXT, apk_sha256 TEXT,
+                    grant_permissions INTEGER NOT NULL DEFAULT 0,
+                    app_version_name TEXT, app_version_code TEXT,
+                    case_timeout_seconds INTEGER NOT NULL, status TEXT NOT NULL, error TEXT,
+                    created_at REAL NOT NULL, finished_at REAL,
+                    FOREIGN KEY(suite_id) REFERENCES tp_suites(id)
+                );
+                -- One active run per device and per suite, also across processes.
+                CREATE UNIQUE INDEX IF NOT EXISTS uq_tp_active_device ON tp_runs(device_serial)
+                    WHERE status IN ('preparing','running','stopping');
+                CREATE UNIQUE INDEX IF NOT EXISTS uq_tp_active_suite ON tp_runs(suite_id)
+                    WHERE status IN ('preparing','running','stopping');
+                CREATE INDEX IF NOT EXISTS idx_tp_runs_suite ON tp_runs(suite_id, created_at DESC);
+                CREATE TABLE IF NOT EXISTS tp_run_items (
+                    id TEXT PRIMARY KEY, run_id TEXT NOT NULL, case_id TEXT NOT NULL,
+                    position INTEGER NOT NULL, code TEXT NOT NULL, step TEXT NOT NULL,
+                    expected TEXT NOT NULL, case_updated_at REAL NOT NULL, status TEXT NOT NULL,
+                    result TEXT, reason TEXT, verdict_source TEXT, session_id TEXT,
+                    started_at REAL, finished_at REAL,
+                    FOREIGN KEY(run_id) REFERENCES tp_runs(id)
+                );
+                CREATE INDEX IF NOT EXISTS idx_tp_items_run ON tp_run_items(run_id, position);
+                CREATE INDEX IF NOT EXISTS idx_tp_items_session ON tp_run_items(session_id);
+                CREATE TABLE IF NOT EXISTS tp_apks (
+                    id TEXT PRIMARY KEY, filename TEXT NOT NULL, size INTEGER NOT NULL,
+                    sha256 TEXT NOT NULL, package TEXT NOT NULL, label TEXT,
+                    version_name TEXT, version_code TEXT,
+                    uploaded_at REAL NOT NULL, last_used_at REAL NOT NULL
+                );
+            """)
+
+            farm_columns = {
+                row[1] for row in conn.execute("PRAGMA table_info(farm_batches)").fetchall()
+            }
+            if "record_video" not in farm_columns:
+                conn.execute(
+                    "ALTER TABLE farm_batches ADD COLUMN record_video INTEGER NOT NULL DEFAULT 0"
+                )
 
             schedule_columns = {
                 row[1] for row in conn.execute("PRAGMA table_info(task_schedules)").fetchall()

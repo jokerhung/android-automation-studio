@@ -30,17 +30,17 @@ test('phone farm: pages, selection, run, progress and stop', async ({ page, requ
 
   await page.getByRole('button', { name: 'Select all' }).click();
   await expect(page.getByText('Selected 8/8')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'RUN' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Run task' })).toBeDisabled();
   await page.getByRole('textbox', { name: 'Prompt' }).fill('Open the app and check the home screen');
   await page.getByRole('spinbutton', { name: 'In parallel' }).fill('3');
-  await page.getByRole('button', { name: 'RUN' }).click();
+  await page.getByRole('button', { name: 'Run task' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toContainText('8 device(s), 3 in parallel, profile Flash.');
   await dialog.getByRole('button', { name: 'Run', exact: true }).click();
 
   await expect(page.getByRole('region', { name: 'Current batch' })).toContainText('3 running · 5 waiting');
   const sent = (await (await request.get('/__farm_requests')).json()).requests.at(-1);
-  expect(sent).toMatchObject({ max_parallel: 3, profile: 'flash', goal: 'Open the app and check the home screen' });
+  expect(sent).toMatchObject({ max_parallel: 3, profile: 'flash', record_video: false, goal: 'Open the app and check the home screen' });
   expect(sent.device_serials).toHaveLength(8);
 
   // The batch lives on the server: a reload still shows it.

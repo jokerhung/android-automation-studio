@@ -28,6 +28,7 @@ export type FarmBatch = {
   goal: string;
   profile: 'flash' | 'pro';
   max_parallel: number;
+  record_video: boolean;
   status: BatchStatus;
   items: FarmItem[];
   counts: Partial<Record<ItemStatus, number>>;
@@ -43,5 +44,6 @@ export type NewBatch = {
   device_serials: string[];
   max_parallel: number;
   profile: 'flash' | 'pro';
+  record_video: boolean;
   verification_level?: VerificationLevel;
 };

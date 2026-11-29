@@ -34,7 +34,7 @@ const item = (serial: string, extra: Partial<FarmItem> = {}): FarmItem => ({
   verdict: null, verdict_detail: null, started_at: null, ...extra,
 });
 const batch = (extra: Partial<FarmBatch> = {}): FarmBatch => ({
-  id: 'b1', goal: 'open the app', profile: 'flash', max_parallel: 2, status: 'running',
+  id: 'b1', goal: 'open the app', profile: 'flash', max_parallel: 2, record_video: false, status: 'running',
   items: [], counts: {}, verdicts: {}, ...extra,
 });
 
@@ -42,7 +42,7 @@ const settle = () => act(async () => { for (let i = 0; i < 5; i += 1) await Prom
 const advance = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
 const mount = async () => { const view = render(<PhoneFarmPage />); await settle(); return view; };
 const shown = () => [...viewers.open].sort();
-const runButton = () => screen.getByRole('button', { name: 'RUN' });
+const runButton = () => screen.getByRole('button', { name: 'Run task' });
 const prompt = () => screen.getByRole('textbox', { name: 'Prompt' });
 const checkbox = (index: number) => screen.getByRole('checkbox', { name: new RegExp(`Select Phone ${index} `) });
 const click = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
@@ -169,7 +169,7 @@ describe('Phone Farm page', () => {
     click('Select page');
     fireEvent.change(screen.getByRole('spinbutton', { name: 'In parallel' }), { target: { value: '5' } });
     expect(screen.getByText(/More than 4 at once/)).toBeInTheDocument();
-    fireEvent.change(screen.getByRole('combobox', { name: 'Profile' }), { target: { value: 'pro' } });
+    click('Pro');
     fireEvent.change(screen.getByRole('combobox', { name: 'Checking' }), { target: { value: 'strict' } });
     fireEvent.click(runButton());
     expect(screen.getByRole('dialog')).toHaveTextContent('6 device(s), 5 in parallel, profile Pro.');
@@ -183,9 +183,25 @@ describe('Phone Farm page', () => {
     expect(api.create).toHaveBeenCalledTimes(1);
     expect(api.create).toHaveBeenCalledWith({
       goal: 'test it', device_serials: ['dev-01', 'dev-02', 'dev-03', 'dev-04', 'dev-05', 'dev-06'],
-      max_parallel: 5, profile: 'pro', verification_level: 'strict',
+      max_parallel: 5, profile: 'pro', record_video: false, verification_level: 'strict',
     });
     expect(runButton()).toBeDisabled();
+  });
+
+  it('lets the parallel number go up before devices are selected, and keeps it', async () => {
+    await mount();
+    const parallel = screen.getByRole('spinbutton', { name: 'In parallel' });
+    expect(parallel).toHaveAttribute('max', '20');
+    fireEvent.click(checkbox(1));
+    fireEvent.change(parallel, { target: { value: '5' } });
+    fireEvent.blur(parallel);
+    expect(parallel).toHaveValue(5);
+    fireEvent.change(parallel, { target: { value: '99' } });
+    fireEvent.blur(parallel);
+    expect(parallel).toHaveValue(20);
+    fireEvent.change(parallel, { target: { value: '' } });
+    fireEvent.blur(parallel);
+    expect(parallel).toHaveValue(1);
   });
 
   it('defaults to two in parallel and never asks for more than the selection', async () => {
@@ -195,7 +211,7 @@ describe('Phone Farm page', () => {
     fireEvent.click(runButton());
     click('Run');
     await settle();
-    expect(api.create).toHaveBeenCalledWith({ goal: 'go', device_serials: ['dev-01'], max_parallel: 1, profile: 'flash' });
+    expect(api.create).toHaveBeenCalledWith({ goal: 'go', device_serials: ['dev-01'], max_parallel: 1, profile: 'flash', record_video: false });
   });
 
   it('shows a running batch after a reload, with per-device results and links', async () => {
@@ -243,6 +259,29 @@ describe('Phone Farm page', () => {
     await advance(BATCH_POLL_MS);
     expect(screen.getByText('Last batch stopped')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Stop batch' })).toBeNull();
+  });
+
+  it('saves video only when the option is ticked, and says so before running', async () => {
+    const first = await mount();
+    const option = () => screen.getByRole('checkbox', { name: 'Save video' });
+    expect(option()).not.toBeChecked();
+    fireEvent.change(prompt(), { target: { value: 'go' } });
+    fireEvent.click(checkbox(1));
+    fireEvent.click(runButton());
+    expect(screen.getByRole('dialog')).toHaveTextContent('No screen video is saved');
+    click('Cancel');
+    fireEvent.click(option());
+    fireEvent.click(runButton());
+    expect(screen.getByRole('dialog')).toHaveTextContent('A screen video of each device is saved');
+    api.create.mockResolvedValue(batch({ record_video: true }));
+    click('Run');
+    await settle();
+    expect(api.create).toHaveBeenCalledWith(expect.objectContaining({ record_video: true }));
+    expect(screen.getByRole('region', { name: 'Current batch' })).toHaveTextContent('Saving video');
+    // The choice is not remembered: a new visit starts without video.
+    first.unmount();
+    await mount();
+    expect(option()).not.toBeChecked();
   });
 
   it('shows why a batch could not be created', async () => {

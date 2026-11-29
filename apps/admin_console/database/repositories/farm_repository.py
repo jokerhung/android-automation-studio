@@ -36,7 +36,8 @@ class FarmRepository:
             with db_session(self.db_path) as conn, conn:
                 conn.execute(
                     "INSERT INTO farm_batches(id,goal,profile,verification_level,explorer_mode,"
-                    "locked_app_package,max_parallel,status,created_at) VALUES(?,?,?,?,?,?,?,?,?)",
+                    "locked_app_package,max_parallel,record_video,status,created_at)"
+                    " VALUES(?,?,?,?,?,?,?,?,?,?)",
                     (
                         batch_id,
                         batch["goal"],
@@ -45,6 +46,7 @@ class FarmRepository:
                         batch.get("explorer_mode"),
                         batch.get("locked_app_package"),
                         batch["max_parallel"],
+                        int(bool(batch.get("record_video"))),
                         "running",
                         now,
                     ),
@@ -64,6 +66,7 @@ class FarmRepository:
         if row is None:
             return None
         batch = dict(row)
+        batch["record_video"] = bool(batch.get("record_video"))
         batch["items"] = [
             dict(item)
             for item in conn.execute(

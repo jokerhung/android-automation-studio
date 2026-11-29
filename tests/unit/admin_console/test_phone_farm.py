@@ -46,6 +46,7 @@ class World:
         self.session_status: dict[str, str] = {}
         self.outcomes: dict[str, dict] = {}
         self.during_admit = None
+        self.recorder_available = True
         self.repo = FarmRepository(tmp_path / "farm.db")
         self.service = self.new_service()
 
@@ -59,6 +60,7 @@ class World:
             sessions=SimpleNamespace(get_session_status=self.session_status.get),
             outcome=self.outcomes.get,
             reason=lambda sid: f"reason of {sid}",
+            can_record=lambda: self.recorder_available,
             clock=lambda: self.now,
             launch_interval=3.0,
         )
@@ -481,6 +483,69 @@ def test_a_missing_log_still_gives_a_reason(tmp_path, monkeypatch):
     assert "no readable log" in farm_verdict.failure_reason("sid")
 
 
+@pytest.mark.parametrize("record", [None, False, True])
+@pytest.mark.asyncio
+async def test_a_farm_run_saves_video_only_when_asked(world, record):
+    extra = {} if record is None else {"record_video": record}
+    batch = await start_batch(world, serials=["d1"], parallel=1, **extra)
+    await world.ticks(1)
+
+    assert world.admitted[0]["record_video"] is bool(record)
+    assert world.service.view(world.repo.get(batch))["record_video"] is bool(record)
+
+
+@pytest.mark.asyncio
+async def test_saving_video_needs_the_recording_tools(world):
+    world.recorder_available = False
+
+    with pytest.raises(FarmError) as caught:
+        await start_batch(world, serials=["d1"], parallel=1, record_video=True)
+
+    assert caught.value.status == 422 and "ffmpeg" in caught.value.detail
+    assert world.repo.current() is None
+    await start_batch(world, serials=["d1"], parallel=1)  # without video it still runs
+
+
+@pytest.mark.parametrize(("choice", "expected"), [
+    (None, []), (False, ["--without-video-recording-tools"]), (True, ["--with-video-recording-tools"]),
+])
+def test_the_worker_gets_the_video_choice(choice, expected):
+    from artemis.runtime import AdbTarget, current_adb_endpoint
+
+    item = {"device_serial": "d1", "record_video": choice}
+    command, _env = TaskQueueService._build_worker_invocation(
+        item, "run-key-1234", "sid", "goal", "flash",
+        AdbTarget(endpoint=current_adb_endpoint(), serial="d1"))
+
+    assert [part for part in command if "video-recording" in part] == expected
+
+
+def test_the_worker_command_accepts_both_video_flags():
+    from typer.testing import CliRunner
+
+    from artemis.interfaces.cli.main import app
+
+    help_text = CliRunner().invoke(app, ["run", "--help"], env={"COLUMNS": "200"}).output
+    assert "--with-video-recording" in help_text and "--without-video-recording" in help_text
+
+
+def test_an_existing_farm_table_gains_the_video_column(tmp_path):
+    import sqlite3
+
+    path = tmp_path / "old.db"
+    conn = sqlite3.connect(path)
+    conn.execute(
+        "CREATE TABLE farm_batches (id TEXT PRIMARY KEY, goal TEXT NOT NULL, profile TEXT NOT NULL,"
+        " verification_level TEXT, explorer_mode TEXT, locked_app_package TEXT,"
+        " max_parallel INTEGER NOT NULL, status TEXT NOT NULL, created_at REAL NOT NULL, finished_at REAL)")
+    conn.execute("INSERT INTO farm_batches(id,goal,profile,max_parallel,status,created_at)"
+                 " VALUES('old','g','flash',1,'finished',1.0)")
+    conn.commit()
+    conn.close()
+
+    assert FarmRepository(path).get("old")["record_video"] is False
+
+
 def test_api_validates_input_and_reports_conflicts(world, monkeypatch):
     monkeypatch.setattr(farm_router, "farm_batch_service", world.service)
     app = FastAPI()
@@ -492,7 +557,7 @@ def test_api_validates_input_and_reports_conflicts(world, monkeypatch):
                 {**good, "max_parallel": "2"}, {**good, "goal": " "},
                 {**good, "device_serials": []}, {**good, "device_serials": ["d1", "d1"]},
                 {**good, "device_serials": [f"x{i}" for i in range(51)]},
-                {**good, "profile": "turbo"}, {**good, "extra": 1}):
+                {**good, "profile": "turbo"}, {**good, "extra": 1}, {**good, "record_video": "yes"}):
         assert client.post("/api/farm/batches", json=bad).status_code == 422, bad
 
     assert client.get("/api/farm/batches/current").json()["batch"] is None

@@ -799,3 +799,46 @@ def test_segment_session_offsets_without_data_engine_anchor(tmp_path):
     assert offsets[tmp_path / "recording_001.mp4"] == 7.5
     # An emergency fallback remux has no record; it starts at the recording anchor.
     assert offsets[fallback] == 0.0
+
+
+def _scrcpy_process(signal_error=None):
+    process = MagicMock()
+    process.pid = 4321
+    process.returncode = None
+    process.send_signal = MagicMock(side_effect=signal_error)
+    process.wait = AsyncMock(return_value=0)
+    process.terminate = MagicMock()
+    return process
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("helper_works", [True, False])
+async def test_a_worker_without_a_console_still_stops_scrcpy_cleanly(monkeypatch, helper_works):
+    """Terminating scrcpy loses the buffered video, so try its own console first."""
+    import artemis.controllers.unified_controller as module
+
+    monkeypatch.setattr(module.os, "name", "nt")
+    monkeypatch.setattr(module.signal, "CTRL_BREAK_EVENT", 1, raising=False)
+    helper = AsyncMock(return_value=helper_works)
+    monkeypatch.setattr(module, "_send_break_in_its_console", helper)
+    process = _scrcpy_process(OSError(9, "The handle is invalid"))
+
+    await UnifiedMobileController._stop_scrcpy(process)
+
+    helper.assert_awaited_once_with(4321)
+    assert process.terminate.called is (not helper_works)
+
+
+@pytest.mark.asyncio
+async def test_a_direct_signal_needs_no_helper(monkeypatch):
+    import artemis.controllers.unified_controller as module
+
+    helper = AsyncMock()
+    monkeypatch.setattr(module, "_send_break_in_its_console", helper)
+    monkeypatch.setattr(module.signal, "CTRL_BREAK_EVENT", 1, raising=False)
+    process = _scrcpy_process()
+
+    await UnifiedMobileController._stop_scrcpy(process)
+
+    helper.assert_not_awaited()
+    process.terminate.assert_not_called()

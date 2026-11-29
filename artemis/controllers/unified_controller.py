@@ -20,6 +20,7 @@ import os
 from pathlib import Path
 import signal
 import subprocess
+import sys
 import tempfile
 import time
 from typing import Any
@@ -60,6 +61,34 @@ from artemis.utils.video import (
 
 logger = get_logger(__name__)
 
+# Windows delivers console signals only within one console. Run in a helper
+# process: it joins the target's console and sends CTRL_BREAK (event 1) from there.
+_CONSOLE_BREAK_HELPER = (
+    "import ctypes,sys\n"
+    "k=ctypes.windll.kernel32\n"
+    "pid=int(sys.argv[1])\n"
+    "k.FreeConsole()\n"
+    "sys.exit(0 if k.AttachConsole(pid) and k.GenerateConsoleCtrlEvent(1,pid) else 1)\n"
+)
+
+
+async def _send_break_in_its_console(pid: int) -> bool:
+    try:
+        helper = await asyncio.create_subprocess_exec(
+            sys.executable,
+            "-c",
+            _CONSOLE_BREAK_HELPER,
+            str(pid),
+            stdin=asyncio.subprocess.DEVNULL,
+            stdout=asyncio.subprocess.DEVNULL,
+            stderr=asyncio.subprocess.DEVNULL,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000),
+        )
+        return await asyncio.wait_for(helper.wait(), timeout=10.0) == 0
+    except (OSError, TimeoutError) as exc:
+        logger.warning(f"Could not signal process {pid} through its console: {exc}")
+        return False
+
 
 class UnifiedMobileController:
     def __init__(self, ctx: ArtemisContext):
@@ -97,9 +126,17 @@ class UnifiedMobileController:
         if process.returncode is not None:
             return
         try:
-            process.send_signal(signal.CTRL_BREAK_EVENT if os.name == "nt" else signal.SIGINT)
+            try:
+                process.send_signal(signal.CTRL_BREAK_EVENT if os.name == "nt" else signal.SIGINT)
+            except OSError:
+                # A task worker started by a background server has no console,
+                # so scrcpy got its own one. Terminating it instead would lose
+                # the buffered video: short recordings came out empty.
+                if os.name != "nt" or not await _send_break_in_its_console(process.pid):
+                    raise
             await asyncio.wait_for(process.wait(), timeout=8.0)
         except (OSError, TimeoutError):
+            logger.warning("scrcpy did not stop cleanly; terminating it")
             if process.returncode is None:
                 process.terminate()
                 await asyncio.wait_for(process.wait(), timeout=5.0)

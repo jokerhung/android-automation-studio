@@ -1,0 +1,298 @@
+.tpPage {
+  max-width: 1600px;
+  margin: auto;
+  padding: 76px 32px 60px;
+}
+
+.tpPage ul { margin: 0; padding: 0; list-style: none; }
+.tpPage h1 { margin: 0; font-size: 28px; font-weight: 600; letter-spacing: -0.03em; }
+.tpPage h2 { margin: 0; font-size: 15px; font-weight: 600; }
+.tpPage a { color: var(--theme-accent); }
+.tpMuted { color: var(--theme-text-muted); }
+.tpEmpty { margin: 0; padding: 28px; text-align: center; color: var(--theme-text-muted); }
+.tpWarning { margin: 0; color: var(--theme-warning); }
+.tpHidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* -- controls ------------------------------------------------------------- */
+
+.tpPage button,
+.tpPage .tpButton {
+  padding: 6px 12px;
+  border: 1px solid var(--theme-input-border);
+  border-radius: 7px;
+  background: var(--theme-bg-surface);
+  color: var(--theme-text-primary);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.tpPage button:disabled { opacity: 0.45; cursor: not-allowed; }
+.tpPage button.tpPrimary { border-color: var(--theme-accent); background: var(--theme-accent); color: var(--theme-on-accent); }
+.tpPage button.tpDanger { border-color: var(--theme-error-border); color: var(--theme-error); }
+.tpPage button.tpQuiet { padding: 3px 7px; border-color: transparent; background: transparent; }
+
+.tpPage input[type='text'],
+.tpPage select,
+.tpPage textarea {
+  min-width: 0;
+  max-width: 100%;
+  padding: 6px 9px;
+  border: 1px solid var(--theme-input-border);
+  border-radius: 7px;
+  color-scheme: inherit;
+}
+
+.tpPage textarea { width: 100%; resize: vertical; }
+.tpPage input.tpPackage { width: 20rem; }
+.tpPage progress {
+  width: 100%;
+  height: 8px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 5px;
+  background: var(--theme-bg-surface-muted);
+  accent-color: var(--theme-accent);
+}
+
+/* Only a progress with a value is restyled: the others keep the browser's moving bar. */
+.tpPage progress[value] { appearance: none; }
+.tpPage progress[value]::-webkit-progress-bar { background: var(--theme-bg-surface-muted); }
+.tpPage progress[value]::-webkit-progress-value { background: var(--theme-accent); transition: width 0.3s; }
+.tpPage progress[value]::-moz-progress-bar { background: var(--theme-accent); }
+
+/* -- layout --------------------------------------------------------------- */
+
+.tpHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.tpHead p { margin: 2px 0 0; color: var(--theme-text-muted); }
+.tpCrumbs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; color: var(--theme-text-muted); }
+
+.tpPanel {
+  border: 1px solid var(--theme-border);
+  border-radius: 12px;
+  background: var(--theme-bg-surface);
+}
+
+.tpError {
+  margin: 8px 0;
+  padding: 8px 12px;
+  border: 1px solid var(--theme-error-border);
+  border-radius: 8px;
+  background: var(--theme-error-bg);
+  color: var(--theme-error);
+}
+
+.tpNote {
+  margin: 0 0 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--theme-border);
+  border-radius: 8px;
+  background: var(--theme-bg-surface-subtle);
+}
+
+.tpNote[data-kind='warning'] { border-color: var(--theme-warning-border); background: var(--theme-warning-bg); color: var(--theme-warning); }
+.tpNote[data-kind='error'] { border-color: var(--theme-error-border); background: var(--theme-error-bg); color: var(--theme-error); }
+.tpNote ul { margin-top: 4px; }
+
+.tpBadge {
+  display: inline-block;
+  padding: 1px 9px;
+  border: 1px solid var(--theme-border-strong);
+  border-radius: 20px;
+  color: var(--theme-text-secondary);
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.tpBadge[data-kind='ok'] { border-color: var(--theme-success-border); background: var(--theme-success-bg); color: var(--theme-success); }
+.tpBadge[data-kind='ng'] { border-color: var(--theme-error); background: var(--theme-error); color: var(--theme-bg-surface); }
+.tpBadge[data-kind='error'] { border-color: var(--theme-error-border); background: var(--theme-error-bg); color: var(--theme-error); }
+.tpBadge[data-kind='unknown'] { border-color: var(--theme-warning-border); background: var(--theme-warning-bg); color: var(--theme-warning); }
+.tpBadge[data-kind='run'] { border-color: var(--theme-accent-border); background: var(--theme-accent-subtle); color: var(--theme-accent); }
+.tpTally { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; }
+
+.tpActive { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
+.tpPage .tpActive ul { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.tpActive li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 8px 5px 12px;
+  border: 1px solid var(--theme-accent-border);
+  border-radius: 9px;
+  background: var(--theme-accent-subtle);
+}
+
+/* -- project cards -------------------------------------------------------- */
+
+.tpPage .tpCards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 14px; }
+
+.tpCard {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--theme-border);
+  border-radius: 12px;
+  background: var(--theme-bg-surface);
+}
+
+.tpCard:hover { border-color: var(--theme-accent); }
+.tpCard header { display: flex; align-items: start; justify-content: space-between; gap: 8px; }
+.tpCard h2 { overflow-wrap: anywhere; }
+.tpCard p { min-height: 20px; margin: 0; color: var(--theme-text-muted); overflow-wrap: anywhere; }
+.tpPage a.tpCardLink { color: var(--theme-text-primary); text-decoration: none; }
+/* The whole card opens the project; its delete button stays above the link. */
+.tpCardLink::after { position: absolute; inset: 0; border-radius: 12px; content: ''; }
+.tpCard button { position: relative; z-index: 1; }
+
+/* -- tables --------------------------------------------------------------- */
+
+/* Positioned, so visually hidden text inside a wide table is clipped with it. */
+.tpScroll { position: relative; overflow-x: auto; }
+.tpPage table { width: 100%; border-collapse: collapse; }
+.tpPage th,
+.tpPage td { padding: 10px 12px; border-bottom: 1px solid var(--theme-border); text-align: left; vertical-align: top; }
+.tpPage th { color: var(--theme-text-muted); font-size: 11px; letter-spacing: 0.05em; text-transform: uppercase; white-space: nowrap; }
+.tpPage tbody tr:last-child td { border-bottom: 0; }
+.tpSuites { min-width: 720px; }
+.tpRowActions { white-space: nowrap; }
+.tpSuites .tpRowActions a { margin-right: 6px; }
+
+.tpTableBox { flex: 1; min-width: 0; container-type: inline-size; }
+.tpCases { min-width: 900px; table-layout: fixed; }
+.tpCases tbody tr { cursor: pointer; }
+.tpCases tbody tr:hover { background: var(--theme-bg-surface-subtle); }
+.tpCases tbody tr[data-running] { background: var(--theme-accent-subtle); box-shadow: inset 3px 0 var(--theme-accent); }
+.tpCases td { overflow-wrap: anywhere; }
+.tpColId { width: 92px; }
+.tpColStep { width: 22%; }
+.tpColExpected { width: 20%; }
+.tpColStatus { width: 120px; }
+.tpColResult { width: 130px; }
+.tpColActions { width: 128px; }
+.tpStatusCell small { display: block; }
+.tpCases .tpStatusCell .tpBadge { white-space: normal; }
+.tpPage button.tpCode { max-width: 100%; padding: 0; border: 0; background: none; text-align: left; overflow-wrap: anywhere; }
+.tpFold { display: none; }
+
+.tpClamp {
+  display: -webkit-box;
+  overflow: hidden;
+  white-space: pre-line;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* A narrow table folds the status into the Result column, so Reason stays visible. */
+@container (max-width: 899px) {
+  .tpPage .tpCases { min-width: 600px; font-size: 12px; }
+  .tpPage .tpCases th,
+  .tpPage .tpCases td { padding: 8px 6px; }
+  .tpCases .tpStatusCell,
+  .tpCases .tpColStatus,
+  .tpCases .tpDash { display: none; }
+  .tpCases .tpFold { display: inline; }
+  .tpCases .tpBadge { white-space: normal; }
+  .tpColId { width: 64px; }
+  .tpColResult { width: 104px; }
+  .tpColActions { width: 58px; }
+  .tpCases .tpRowActions { white-space: normal; }
+}
+
+/* -- running -------------------------------------------------------------- */
+
+/* minmax(0, …): otherwise a long option or input widens the whole page. */
+.tpRunPanel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 12px; padding: 14px; }
+.tpRow label,
+.tpHistory { min-width: 0; max-width: 100%; }
+.tpRow label > select,
+.tpRow label > input[type='text'],
+.tpHistory > select { flex: 0 1 auto; width: auto; min-width: 0; }
+.tpPage .tpRow label > input.tpPackage { width: 20rem; flex-shrink: 1; }
+.tpRow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+.tpRow label,
+.tpChoices label,
+.tpDrop label,
+.tpProgressLine label,
+.tpHistory { display: flex; align-items: center; gap: 6px; }
+.tpChoices { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0; padding: 0; border: 0; }
+.tpChoices legend { float: left; min-width: 112px; margin-right: 14px; padding: 0; font-weight: 700; }
+
+.tpDrop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px dashed var(--theme-border-strong);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+
+.tpDrop progress { flex: 1; min-width: 120px; width: auto; }
+.tpProgress { display: grid; gap: 6px; }
+.tpProgress .tpNote { margin: 0; }
+.tpProgressLine { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.tpProgressLine label { margin-left: auto; }
+
+.tpSplit { display: flex; align-items: start; gap: 12px; }
+.tpLive { flex: none; width: 260px; padding: 10px; }
+.tpLiveScreen { height: 30rem; margin-top: 8px; overflow: hidden; }
+
+.tpTools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.tpHistory { margin-left: auto; min-width: 0; }
+
+/* -- dialogs -------------------------------------------------------------- */
+
+.tpPage dialog {
+  /* The base stylesheet resets margins, which would pin the dialog to a corner. */
+  margin: auto;
+  width: min(600px, calc(100vw - 24px));
+  max-height: calc(100vh - 40px);
+  padding: 18px;
+  overflow: auto;
+  border: 1px solid var(--theme-border);
+  border-radius: 14px;
+  background: var(--theme-bg-surface-raised);
+  color: var(--theme-text-primary);
+}
+
+.tpPage dialog::backdrop { background: var(--theme-backdrop); }
+.tpPage dialog h2 { margin-bottom: 12px; font-size: 16px; }
+.tpDialog dl { display: grid; grid-template-columns: 130px 1fr; gap: 6px 12px; margin: 0 0 12px; }
+.tpDialog dt { color: var(--theme-text-muted); }
+.tpDialog dd { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
+.tpDialog footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.tpField { display: grid; gap: 5px; margin-bottom: 12px; font-weight: 600; }
+.tpField input,
+.tpField textarea { font-weight: 400; }
+
+@media (max-width: 1000px) {
+  .tpSplit { flex-direction: column; }
+  .tpSplit > .tpTableBox,
+  .tpSplit > .tpLive { width: 100%; }
+}
+
+@media (max-width: 760px) {
+  .tpPage { padding: 72px 16px 40px; }
+}
+
+@media (max-width: 600px) {
+  .tpPage { padding-right: 12px; padding-left: 12px; }
+  .tpChoices legend { float: none; }
+  .tpDialog dl { grid-template-columns: 1fr; }
+  .tpHistory { margin-left: 0; }
+}

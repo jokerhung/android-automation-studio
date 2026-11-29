@@ -89,6 +89,7 @@ try:
         steps,
         system,
         tasks,
+        testplan,
     )
     from admin_console.routers.replay import replay_manager
     from admin_console.services.device_hub_service import device_hub as device_hub_supervisor
@@ -101,6 +102,7 @@ try:
     from admin_console.services.media_service import media_service
     from admin_console.services.model_service import model_service
     from admin_console.services.task_queue_service import task_queue_service
+    from admin_console.services.testplan_run_service import testplan_run_service
     from admin_console.services.scheduler_service import scheduler_service
 except ImportError:
     from apps.admin_console.core.security import SameOriginBoundaryMiddleware
@@ -118,6 +120,7 @@ except ImportError:
         steps,
         system,
         tasks,
+        testplan,
     )
     from apps.admin_console.routers.replay import replay_manager
     from apps.admin_console.services.device_hub_service import device_hub as device_hub_supervisor
@@ -129,6 +132,7 @@ except ImportError:
     from apps.admin_console.services.ipc_service import ipc_service
     from apps.admin_console.services.model_service import model_service
     from apps.admin_console.services.task_queue_service import task_queue_service
+    from apps.admin_console.services.testplan_run_service import testplan_run_service
     from apps.admin_console.services.scheduler_service import scheduler_service
 
 # Initialize language server synchronization address
@@ -201,6 +205,7 @@ async def on_startup():
     state.worker_task = asyncio.create_task(task_queue_service.queue_worker())
     await scheduler_service.start()
     await farm_batch_service.start()
+    await testplan_run_service.start()
     await email_notification_service.start()
     await history_retention_service.start()
 
@@ -210,6 +215,7 @@ async def on_shutdown():
     await history_retention_service.stop()
     await scheduler_service.stop()
     await farm_batch_service.stop()
+    await testplan_run_service.stop()
     if state.is_draining:
         await task_queue_service.wait_drained()
     state.is_shutting_down = True
@@ -280,6 +286,7 @@ app.include_router(email_settings.router)
 app.include_router(replay.router)
 app.include_router(remote.router)
 app.include_router(farm.router)
+app.include_router(testplan.router)
 app.include_router(device_hub.router)
 app.include_router(system.router)
 try:
@@ -313,6 +320,7 @@ _NEXT_ROUTES = {
     "settings": "settings/index.html",
     "remote": "remote/index.html",
     "phone-farm": "phone-farm/index.html",
+    "test-plan": "test-plan/index.html",
     "check": "check/index.html",
 }
 _PROTECTED_UI_PREFIXES = (

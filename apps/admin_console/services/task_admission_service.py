@@ -35,6 +35,7 @@ async def admit_tasks(
     session_id: str | None = None,
     conversation_id: str | None = None,
     require_explicit_device: bool = False,
+    record_video: bool | None = None,
     runtime_state=state,
     sessions=session_repo,
     pool=device_pool,
@@ -65,6 +66,7 @@ async def admit_tasks(
             session_id=session_id,
             conversation_id=conversation_id,
             require_explicit_device=require_explicit_device,
+            record_video=record_video,
             runtime_state=runtime_state,
             sessions=sessions,
             pool=pool,
@@ -88,6 +90,7 @@ async def _admit_tasks_unlocked(
     session_id: str | None = None,
     conversation_id: str | None = None,
     require_explicit_device: bool = False,
+    record_video: bool | None = None,
     runtime_state=state,
     sessions=session_repo,
     pool=device_pool,
@@ -182,4 +185,6 @@ async def _admit_tasks_unlocked(
         ingress=ingress,
         session_id=session_id,
         conversation_id=conversation_id,
+        # Only passed when a caller chose; otherwise the server setting applies.
+        **({} if record_video is None else {"record_video": record_video}),
     )

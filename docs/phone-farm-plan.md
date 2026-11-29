@@ -167,7 +167,8 @@ P1 thêm cột `verdict`, `verdict_detail` vào `farm_batch_items`, đọc file 
   - Server tự gọi với các mức cố định. Proxy vẫn chặn trình duyệt gửi cấu hình.
   - Cấu hình áp theo máy: nếu cùng lúc có người xem lớn (Remote Phone) thì dùng mức cao, hết người xem lớn mới hạ xuống.
   - Đổi mức sẽ khởi động lại luồng hình. Cần kiểm chứng trên máy thật trước khi chọn cách này.
-- Ghi video của tác vụ giữ theo cấu hình hiện có (`video_analyzer.enabled`), trang này không đổi.
+- **Video (chỉnh 27/11/2026 theo yêu cầu người dùng):** đợt chạy qua Phone Farm **mặc định không lưu video**; chỉ lưu khi tick **Lưu video** (không ghi nhớ giữa các lần mở trang). Đợt lưu giá trị ở `farm_batches.record_video` và truyền qua hàng đợi thành `--with-video-recording-tools` / `--without-video-recording-tools`, **ưu tiên hơn** `video_analyzer.enabled`. Không lưu video thì công cụ phân tích video cũng tắt. Chọn lưu mà server thiếu scrcpy hoặc ffmpeg thì từ chối (422). Tác vụ từ nơi khác không đổi. Các bài đo và kết quả P0–P4 trong tài liệu này chạy **trước** thay đổi, khi video được ghi theo cấu hình server (đang bật).
+- **Lỗi có sẵn đã sửa khi làm tuỳ chọn video:** tiến trình tác vụ do server chạy nền tạo ra **không có console**, nên gửi CTRL_BREAK cho scrcpy lỗi `WinError 6` và mã **ép tắt** scrcpy, mất dữ liệu đang đệm. Bản ghi ngắn (khoảng 4–70 giây trong các phiên ngày 27/11) ra file 0 byte, trạng thái `failed`; bản ghi dài vẫn tạo được MP4 nhưng có thể thiếu đoạn cuối (chưa đo). Nay khi gửi trực tiếp lỗi, một tiến trình phụ gắn vào console của scrcpy rồi gửi tín hiệu (`unified_controller._stop_scrcpy`). Đã kiểm trên LDPlayer qua server chạy nền: mặc định không có video; bật **Lưu video** cho tác vụ vài giây ra `recording.mp4`, trang xem lại báo `ready`.
 
 ## 6. Các bước triển khai
 

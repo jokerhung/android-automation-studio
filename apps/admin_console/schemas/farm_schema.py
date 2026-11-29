@@ -17,6 +17,8 @@ class FarmBatchCreate(BaseModel):
     verification_level: Literal["off", "final", "checkpoints", "strict"] | None = None
     explorer_mode: Literal["flash", "pro", "ultra"] | None = None
     locked_app_package: str | None = Field(default=None, max_length=255)
+    #: Off unless asked for: a farm run then records no screen video.
+    record_video: bool = Field(default=False, strict=True)
 
     @field_validator("goal")
     @classmethod

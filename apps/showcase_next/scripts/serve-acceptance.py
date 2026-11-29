@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+import sys
 
 from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
@@ -21,6 +22,7 @@ ROUTES = {
     "check": "check/index.html",
     "remote": "remote/index.html",
     "phone-farm": "phone-farm/index.html",
+    "test-plan": "test-plan/index.html",
 }
 PROTECTED = ("api/", "images/", "videos/", "local_file", "docs", "openapi.json", "redoc")
 VIDEO = b"\x00\x00\x00\x18ftypmp42ARTEMIS-acceptance-video"
@@ -177,7 +179,8 @@ async def farm_create(request: Request):
         for index, serial in enumerate(body["device_serials"])
     ]
     FARM["batch"] = {"id": "farm-batch", "goal": body["goal"], "profile": body["profile"],
-                     "max_parallel": body["max_parallel"], "status": "running", "items": items}
+                     "max_parallel": body["max_parallel"], "record_video": body.get("record_video", False),
+                     "status": "running", "items": items}
     return JSONResponse(farm_view(FARM["batch"]), status_code=201)
 
 
@@ -198,6 +201,13 @@ async def farm_requests():
 @app.get("/__hub_messages", include_in_schema=False)
 async def hub_messages():
     return JSONResponse({"messages": HUB_MESSAGES})
+
+
+# Registered before the catch-all below, so these API routes win.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import testplan_fixture  # noqa: E402
+
+testplan_fixture.mount(app, Path(os.environ.get("ARTEMIS_ACCEPTANCE_REPOSITORY", REPOSITORY)))
 
 
 @app.api_route(
